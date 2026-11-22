@@ -80,7 +80,8 @@ final class AttributedTextViewTests: XCTestCase {
         let view = model.makeUIView()
         view.update(model)
         XCTAssertFalse(view.textView.isSelectable)
-        XCTAssertTrue(view.textView.isUserInteractionEnabled)
+        view.frame = CGRect(x: 0, y: 0, width: 100, height: 30)
+        XCTAssertTrue(view.point(inside: CGPoint(x: 1, y: 1), with: nil))
         XCTAssertFalse(view.textView.canPerformAction(
             #selector(UIResponderStandardEditActions.copy(_:)),
             withSender: nil
@@ -257,7 +258,9 @@ final class AttributedTextViewTests: XCTestCase {
         XCTAssertFalse(view.textView.isEditable)
         XCTAssertFalse(view.textView.isSelectable)
         XCTAssertFalse(view.textView.isScrollEnabled)
-        XCTAssertFalse(view.textView.isUserInteractionEnabled)
+        view.frame = CGRect(x: 0, y: 0, width: 100, height: 60)
+        XCTAssertFalse(view.point(inside: CGPoint(x: 1, y: 1), with: nil))
+        XCTAssertFalse(view.textView.accessibilityTraits.contains(.notEnabled))
         XCTAssertTrue(view.textView.attributedText.isEqual(to: content))
     }
 
