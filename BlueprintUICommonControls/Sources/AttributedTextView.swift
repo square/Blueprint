@@ -188,6 +188,7 @@ public struct AttributedTextView: UIViewElement {
         private var adjustsFontSizeToFitWidth = false
         private var minimumScaleFactor: CGFloat = 0
         private var fittingWidth: CGFloat?
+        private var acceptsTouches = false
 
         public init() {
             super.init(frame: .zero)
@@ -251,7 +252,7 @@ public struct AttributedTextView: UIViewElement {
                     }
                 }
             }
-            textView.isUserInteractionEnabled = allowsInteraction
+            acceptsTouches = allowsInteraction
             sourceText = text
             fittingWidth = nil
             applyText(fitting: bounds.width)
@@ -319,6 +320,11 @@ public struct AttributedTextView: UIViewElement {
             let sameCharacters = textView.attributedText.string == text.string
             textView.attributedText = text
             if textView.isSelectable && sameCharacters { textView.selectedRange = selection }
+        }
+
+        // Read-only text stays accessible when touches pass through to its container.
+        public override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+            acceptsTouches && super.point(inside: point, with: event)
         }
 
         public override func layoutSubviews() {
