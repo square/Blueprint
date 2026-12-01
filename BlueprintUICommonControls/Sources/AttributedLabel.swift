@@ -244,37 +244,9 @@ extension AttributedLabel {
         override init(frame: CGRect) {
             super.init(frame: frame)
 
-            if #available(iOS 17.0, *) {
-                registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (
-                    view: LabelView,
-                    previousTraitCollection: UITraitCollection
-                ) in
-                    view.invalidateLinkBoundingShapeCaches()
-                }
-            } else {
-                NotificationCenter
-                    .default
-                    .addObserver(
-                        self,
-                        selector: #selector(sizeCategoryChanged(notification:)),
-                        name: UIContentSizeCategory.didChangeNotification,
-                        object: nil
-                    )
+            registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (view: LabelView, _: UITraitCollection) in
+                view.invalidateLinkBoundingShapeCaches()
             }
-        }
-
-        deinit {
-            if #available(iOS 17.0, *) {
-                // Do nothing
-            } else {
-                NotificationCenter
-                    .default
-                    .removeObserver(self)
-            }
-        }
-
-        @objc private func sizeCategoryChanged(notification: Notification) {
-            invalidateLinkBoundingShapeCaches()
         }
 
         required init?(coder: NSCoder) {
