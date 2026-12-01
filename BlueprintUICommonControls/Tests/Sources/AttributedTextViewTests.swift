@@ -6,7 +6,6 @@ import XCTest
 @MainActor
 final class AttributedTextViewTests: XCTestCase {
     func test_wrapperExposesNativeAccessibilityChild() throws {
-        guard #available(iOS 17.0, *) else { throw XCTSkip("AttributedTextView requires iOS 17") }
         var model = AttributedTextView(attributedText: NSAttributedString(string: "First\nSecond"))
         let view = model.makeUIView()
         view.update(model)
@@ -23,8 +22,7 @@ final class AttributedTextViewTests: XCTestCase {
         XCTAssertIdentical(view.accessibilityElements?.first as? UITextView, view.textView)
     }
 
-    func test_detectedLinksPreserveExplicitLinksAndSelection() throws {
-        guard #available(iOS 17.0, *) else { throw XCTSkip("AttributedTextView requires iOS 17") }
+    func test_detectedLinksPreserveExplicitLinksAndSelection() {
         let text = NSMutableAttributedString(string: "https://example.com/original https://example.com/detected")
         let explicitRange = (text.string as NSString).range(of: "example.com/original")
         let detectedRange = (text.string as NSString).range(of: "https://example.com/detected")
@@ -65,16 +63,14 @@ final class AttributedTextViewTests: XCTestCase {
         )
     }
 
-    func test_emptyContentMeasuresZeroAfterUpdate() throws {
-        guard #available(iOS 17.0, *) else { throw XCTSkip("AttributedTextView requires iOS 17") }
+    func test_emptyContentMeasuresZeroAfterUpdate() {
         let view = AttributedTextView.View()
         view.update(.init(attributedText: NSAttributedString(string: "Body")))
         view.update(.init(attributedText: NSAttributedString(string: "")))
         XCTAssertEqual(view.sizeThatFits(CGSize(width: 200, height: CGFloat.infinity)), .zero)
     }
 
-    func test_displayDefaultKeepsExplicitLinksWithoutTextCopying() throws {
-        guard #available(iOS 17.0, *) else { throw XCTSkip("AttributedTextView requires iOS 17") }
+    func test_displayDefaultKeepsExplicitLinksWithoutTextCopying() {
         let url = URL(string: "https://example.com")!
         let model = AttributedTextView(attributedText: NSAttributedString(string: "Help", attributes: [.link: url]))
         let view = model.makeUIView()
@@ -89,8 +85,7 @@ final class AttributedTextViewTests: XCTestCase {
         XCTAssertEqual(view.textView.attributedText.attribute(.link, at: 0, effectiveRange: nil) as? URL, url)
     }
 
-    func test_lineLimitConstrainsMeasuredHeight() throws {
-        guard #available(iOS 17.0, *) else { throw XCTSkip("AttributedTextView requires iOS 17") }
+    func test_lineLimitConstrainsMeasuredHeight() {
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = .byTruncatingTail
         var model = AttributedTextView(attributedText: NSAttributedString(
@@ -111,7 +106,6 @@ final class AttributedTextViewTests: XCTestCase {
     }
 
     func test_fontFittingMatchesMeasurementAndDisplayAndResets() throws {
-        guard #available(iOS 17.0, *) else { throw XCTSkip("AttributedTextView requires iOS 17") }
         var model = AttributedTextView(attributedText: NSAttributedString(
             string: "A long single line of text", attributes: [.font: UIFont.systemFont(ofSize: 40)]
         )) {
@@ -136,7 +130,6 @@ final class AttributedTextViewTests: XCTestCase {
     }
 
     func test_measuringAtAnotherWidthKeepsDisplayedFontAfterLayout() throws {
-        guard #available(iOS 17.0, *) else { throw XCTSkip("AttributedTextView requires iOS 17") }
         let model = AttributedTextView(attributedText: NSAttributedString(
             string: "A longer sentence for font fitting",
             attributes: [.font: UIFont.systemFont(ofSize: 40)]
@@ -157,8 +150,7 @@ final class AttributedTextViewTests: XCTestCase {
         XCTAssertEqual(view.textView.attributedText.attribute(.font, at: 0, effectiveRange: nil) as? UIFont, font)
     }
 
-    func test_fontFittingKeepsTextWithinAvailableWidth() throws {
-        guard #available(iOS 17.0, *) else { throw XCTSkip("AttributedTextView requires iOS 17") }
+    func test_fontFittingKeepsTextWithinAvailableWidth() {
         let model = AttributedTextView(attributedText: NSAttributedString(
             string: "Long single line of text that does not fit",
             attributes: [.font: UIFont.systemFont(ofSize: 40)]
@@ -175,8 +167,7 @@ final class AttributedTextViewTests: XCTestCase {
         }
     }
 
-    func test_reuseClearsShadowAndAccessibilityOverrides() throws {
-        guard #available(iOS 17.0, *) else { throw XCTSkip("AttributedTextView requires iOS 17") }
+    func test_reuseClearsShadowAndAccessibilityOverrides() {
         var model = AttributedTextView(attributedText: NSAttributedString(string: "Body")) {
             $0.shadow = .init(radius: 2, opacity: 0.5, offset: .zero, color: .red)
             $0.accessibilityLabel = "Custom"
@@ -213,8 +204,7 @@ final class AttributedTextViewTests: XCTestCase {
         )
     }
 
-    func test_accessibilityRolesPreserveOverridesAndClearThemOnReuse() throws {
-        guard #available(iOS 17.0, *) else { throw XCTSkip("AttributedTextView requires iOS 17") }
+    func test_accessibilityRolesPreserveOverridesAndClearThemOnReuse() {
         let view = AttributedTextView.View()
         let label = NSAttributedString(string: "Label override", attributes: [.accessibilitySpeechLanguage: "fr-FR"])
         let value = NSAttributedString(string: "Value override", attributes: [.accessibilitySpeechLanguage: "en-US"])
@@ -240,8 +230,7 @@ final class AttributedTextViewTests: XCTestCase {
         }
     }
 
-    func test_listAttributesRemainInTextKit2() throws {
-        guard #available(iOS 17.0, *) else { throw XCTSkip("AttributedTextView requires iOS 17") }
+    func test_listAttributesRemainInTextKit2() {
         let list = NSTextList(markerFormat: .decimal, options: 0)
         list.startingItemNumber = 9
         let paragraph = NSMutableParagraphStyle()
@@ -264,8 +253,7 @@ final class AttributedTextViewTests: XCTestCase {
         XCTAssertTrue(view.textView.attributedText.isEqual(to: content))
     }
 
-    func test_unchangedContentPreservesSelection() throws {
-        guard #available(iOS 17.0, *) else { throw XCTSkip("AttributedTextView requires iOS 17") }
+    func test_unchangedContentPreservesSelection() {
         let model = AttributedTextView(attributedText: NSAttributedString(string: "Select these words")) {
             $0.isSelectable = true
         }
@@ -276,8 +264,7 @@ final class AttributedTextViewTests: XCTestCase {
         XCTAssertEqual(view.textView.selectedRange, NSRange(location: 7, length: 5))
     }
 
-    func test_wrappedContentGrowsAtNarrowerWidth() throws {
-        guard #available(iOS 17.0, *) else { throw XCTSkip("AttributedTextView requires iOS 17") }
+    func test_wrappedContentGrowsAtNarrowerWidth() {
         let model = AttributedTextView(attributedText: NSAttributedString(
             string: String(repeating: "A paragraph with enough words to wrap. ", count: 5),
             attributes: [.font: UIFont.preferredFont(forTextStyle: .body)]
@@ -290,8 +277,7 @@ final class AttributedTextViewTests: XCTestCase {
         XCTAssertTrue(narrow.width <= 150)
     }
 
-    func test_restylingUnchangedContentPreservesSelection() throws {
-        guard #available(iOS 17.0, *) else { throw XCTSkip("AttributedTextView requires iOS 17") }
+    func test_restylingUnchangedContentPreservesSelection() {
         var model = AttributedTextView(attributedText: NSAttributedString(
             string: "Select these words", attributes: [.font: UIFont.systemFont(ofSize: 17)]
         )) { $0.isSelectable = true }
@@ -305,8 +291,7 @@ final class AttributedTextViewTests: XCTestCase {
         XCTAssertEqual(view.textView.selectedRange, NSRange(location: 7, length: 5))
     }
 
-    func test_unconstrainedMeasurementReturnsFiniteSize() throws {
-        guard #available(iOS 17.0, *) else { throw XCTSkip("AttributedTextView requires iOS 17") }
+    func test_unconstrainedMeasurementReturnsFiniteSize() {
         let model = AttributedTextView(attributedText: NSAttributedString(
             string: "A short paragraph",
             attributes: [.font: UIFont.preferredFont(forTextStyle: .body)]
@@ -318,8 +303,7 @@ final class AttributedTextViewTests: XCTestCase {
         XCTAssertTrue(size.height.isFinite && size.height > 0)
     }
 
-    func test_textOffsetChangesPlacementWithoutChangingMeasurement() throws {
-        guard #available(iOS 17.0, *) else { throw XCTSkip("AttributedTextView requires iOS 17") }
+    func test_textOffsetChangesPlacementWithoutChangingMeasurement() {
         var model = AttributedTextView(attributedText: NSAttributedString(string: "Body text"))
         let view = model.makeUIView()
         view.update(model)

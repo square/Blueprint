@@ -1,8 +1,7 @@
 import XCTest
 
 final class AttributedTextViewInteractionTests: XCTestCase {
-    func test_multipleLinksActivateWithoutSelectionAndUseReplacementHandler() throws {
-        try XCTSkipIf(ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 17)
+    func test_multipleLinksActivateWithoutSelectionAndUseReplacementHandler() {
         let app = XCUIApplication(bundleIdentifier: "com.squareup.blueprint.BlueprintUICommonControlsTestHost")
         app.launchArguments = ["-attributed-text-view", "-label-role"]
         app.launch()
@@ -17,8 +16,7 @@ final class AttributedTextViewInteractionTests: XCTestCase {
         XCTAssertEqual(app.staticTexts["result"].label, "Handler 2: https://example.com/terms")
     }
 
-    func test_combinedSingleLinkRetainsTouchInteractionWithHeader() throws {
-        try XCTSkipIf(ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 17)
+    func test_combinedSingleLinkRetainsTouchInteractionWithHeader() {
         let app = XCUIApplication(bundleIdentifier: "com.squareup.blueprint.BlueprintUICommonControlsTestHost")
         for extra in [[], ["-heading"]] {
             app.launchArguments = ["-attributed-text-view", "-single-link", "-label-role", "-combine"] + extra
@@ -30,8 +28,7 @@ final class AttributedTextViewInteractionTests: XCTestCase {
         }
     }
 
-    func test_combinedLinkAccessibilityActivationMatchesUIKitWithHeader() throws {
-        try XCTSkipIf(ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 17)
+    func test_combinedLinkAccessibilityActivationMatchesUIKitWithHeader() {
         let app = XCUIApplication(bundleIdentifier: "com.squareup.blueprint.BlueprintUICommonControlsTestHost")
         for heading in [false, true] {
             var outcomes: [String] = []
@@ -62,8 +59,7 @@ final class AttributedTextViewInteractionTests: XCTestCase {
         }
     }
 
-    func test_combinedTextUsesItsRoleAndPreservesExplicitValues() throws {
-        try XCTSkipIf(ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 17)
+    func test_combinedTextUsesItsRoleAndPreservesExplicitValues() {
         let app = XCUIApplication(bundleIdentifier: "com.squareup.blueprint.BlueprintUICommonControlsTestHost")
         for (arguments, label, value) in [
             (["-label-role"], "Terms Privacy", ""),
@@ -80,8 +76,7 @@ final class AttributedTextViewInteractionTests: XCTestCase {
         }
     }
 
-    func test_customContainerKeepsLinkedLabelAndItsOwnValue() throws {
-        try XCTSkipIf(ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 17)
+    func test_customContainerKeepsLinkedLabelAndItsOwnValue() {
         let app = XCUIApplication(bundleIdentifier: "com.squareup.blueprint.BlueprintUICommonControlsTestHost")
         app.launchArguments = ["-attributed-text-view", "-label-role", "-custom-container"]
         app.launch()
@@ -92,8 +87,7 @@ final class AttributedTextViewInteractionTests: XCTestCase {
         XCTAssertEqual(combined.value as? String, "42 dollars")
     }
 
-    func test_displayListKeepsSeparateItemsAndPassesTapsToParent() throws {
-        try XCTSkipIf(ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 17)
+    func test_displayListKeepsSeparateItemsAndPassesTapsToParent() {
         let app = XCUIApplication(bundleIdentifier: "com.squareup.blueprint.BlueprintUICommonControlsTestHost")
         for role in [[], ["-label-role"]] {
             app.launchArguments = ["-attributed-text-view", "-native-list", "-tap-parent"] + role
@@ -106,8 +100,7 @@ final class AttributedTextViewInteractionTests: XCTestCase {
         }
     }
 
-    func test_detectedLinksActivateWithoutSelectionAndCanBeDisabled() throws {
-        try XCTSkipIf(ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 17)
+    func test_detectedLinksActivateWithoutSelectionAndCanBeDisabled() {
         let app = XCUIApplication(bundleIdentifier: "com.squareup.blueprint.BlueprintUICommonControlsTestHost")
         for (arguments, fragment) in [([], "/detected"), (["-detect-dates"], "2030")] {
             app.launchArguments = ["-attributed-text-view", "-detect-links"] + arguments

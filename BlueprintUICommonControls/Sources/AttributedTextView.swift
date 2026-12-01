@@ -4,7 +4,6 @@ import UIKit
 
 /// Displays read-only attributed text using TextKit 2 and native text accessibility.
 /// The view grows to fit its content; place it in a scroll view for long documents.
-@available(iOS 17.0, *)
 public struct AttributedTextView: UIViewElement {
     public var attributedText: NSAttributedString
     /// Enables selection and copying of the displayed text.

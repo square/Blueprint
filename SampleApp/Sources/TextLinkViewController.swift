@@ -34,7 +34,6 @@ final class TextLinkViewController: UIViewController {
         edgesForExtendedLayout = []
         view = blueprintView
         blueprintView.backgroundColor = .systemBackground
-        if #unavailable(iOS 17.0) { renderer = 1 }
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(update),
@@ -77,7 +76,6 @@ final class TextLinkViewController: UIViewController {
             target: self,
             action: #selector(cycleRenderer)
         )
-        if #unavailable(iOS 17.0) { navigationItem.rightBarButtonItem?.isEnabled = false }
         navigationItem.rightBarButtonItem?.accessibilityLabel = "Renderer: " + ["Both", "Label", "TextView"][renderer]
         toolbarItems = [
             UIBarButtonItem(
@@ -109,33 +107,27 @@ final class TextLinkViewController: UIViewController {
                     specimen(example, textView: false)
                 }
                 if renderer != 1 {
-                    if #available(iOS 17.0, *) {
-                        caption("AttributedTextView")
-                        specimen(example, textView: true)
-                    } else {
-                        caption("AttributedTextView requires iOS 17.")
-                    }
+                    caption("AttributedTextView")
+                    specimen(example, textView: true)
                 }
             }
-            if #available(iOS 17.0, *) {
-                heading("TextView-only: ordered and nested native lists")
-                AttributedTextView(attributedText: listText(ordered: true)) { $0.isSelectable = selectionEnabled }
-                heading("TextView-only: bulleted native lists")
-                AttributedTextView(attributedText: listText(ordered: false)) { $0.isSelectable = selectionEnabled }
-                heading("Combined links: attributed speech and native Links rotor")
-                Column(minimumSpacing: 8) {
-                    AttributedTextView(attributedText: linkedText(
-                        "Read the Terms.",
-                        word: "Terms",
-                        url: "https://example.com/terms"
-                    )) { $0.isSelectable = selectionEnabled }
-                    AttributedTextView(attributedText: linkedText(
-                        "Read the Privacy policy.",
-                        word: "Privacy policy",
-                        url: "https://example.com/privacy"
-                    )) { $0.isSelectable = selectionEnabled }
-                }.accessibilityCombine()
-            }
+            heading("TextView-only: ordered and nested native lists")
+            AttributedTextView(attributedText: listText(ordered: true)) { $0.isSelectable = selectionEnabled }
+            heading("TextView-only: bulleted native lists")
+            AttributedTextView(attributedText: listText(ordered: false)) { $0.isSelectable = selectionEnabled }
+            heading("Combined links: attributed speech and native Links rotor")
+            Column(minimumSpacing: 8) {
+                AttributedTextView(attributedText: linkedText(
+                    "Read the Terms.",
+                    word: "Terms",
+                    url: "https://example.com/terms"
+                )) { $0.isSelectable = selectionEnabled }
+                AttributedTextView(attributedText: linkedText(
+                    "Read the Privacy policy.",
+                    word: "Privacy policy",
+                    url: "https://example.com/privacy"
+                )) { $0.isSelectable = selectionEnabled }
+            }.accessibilityCombine()
         }
         .inset(uniform: 20)
         .scrollable(.fittingHeight)
@@ -165,7 +157,7 @@ final class TextLinkViewController: UIViewController {
             return true
         })] : []
         let element: Element
-        if #available(iOS 17.0, *), textView {
+        if textView {
             element = AttributedTextView(attributedText: text) {
                 $0.isSelectable = selectionEnabled
                 $0.linkDetectionTypes = example == .detected ? detectionTypes : []
@@ -262,7 +254,6 @@ final class TextLinkViewController: UIViewController {
         return text
     }
 
-    @available(iOS 17.0, *)
     private func listText(ordered: Bool) -> NSAttributedString {
         let list = NSTextList(markerFormat: ordered ? .decimal : .disc, options: 0)
         list.startingItemNumber = 9
