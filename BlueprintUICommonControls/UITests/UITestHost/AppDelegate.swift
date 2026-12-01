@@ -16,7 +16,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
         window = UIWindow(frame: UIScreen.main.bounds)
         window?.rootViewController = UIViewController()
-        if #available(iOS 17.0, *), ProcessInfo.processInfo.arguments.contains("-attributed-text-view") {
+        if ProcessInfo.processInfo.arguments.contains("-attributed-text-view") {
             window?.rootViewController = AttributedTextViewTestController()
         }
         window?.makeKeyAndVisible()
@@ -26,7 +26,6 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
 }
 
-@available(iOS 17.0, *)
 private final class AttributedTextViewTestController: UIViewController, UITextViewDelegate {
     private let blueprint = BlueprintView()
     private let result = UILabel()
