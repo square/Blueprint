@@ -374,7 +374,9 @@ public final class BlueprintView: UIView {
         // windows that differ in none of these – for example, when a navigation controller
         // removes a view on push and adds it back on pop – no longer clears measurement caches
         // and forces a full re-measure and re-render of an unchanged element tree.
-        if (window?.screen.scale ?? UIScreen.main.scale) != lastViewHierarchyUpdateDisplayScale {
+        let nextDisplayScale = window?.screen.scale ?? UIScreen.main.scale
+
+        if nextDisplayScale != lastViewHierarchyUpdateDisplayScale {
             setNeedsViewHierarchyUpdate()
         } else {
             // Still ask for a layout pass: it applies any update that went pending while the
