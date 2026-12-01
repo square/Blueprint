@@ -40,6 +40,7 @@ public final class BlueprintView: UIView {
     private var hasUpdatedViewHierarchy: Bool = false
     private var lastViewHierarchyUpdateBounds: CGRect = .zero
     private var lastViewHierarchyUpdateWindowSize: CGSize?
+    private var lastViewHierarchyUpdateDisplayScale: CGFloat?
 
     /// Used to detect reentrant updates
     private var isInsideUpdate: Bool = false
@@ -365,7 +366,22 @@ public final class BlueprintView: UIView {
     public override func didMoveToWindow() {
         super.didMoveToWindow()
         isVisible = (window != nil)
-        setNeedsViewHierarchyUpdate()
+
+        // A window change affects rendering only through its window size, its safe area insets
+        // and its screen's display scale. `updateViewHierarchyIfNeeded()` re-renders when the
+        // window size differs from the last update, `safeAreaInsetsDidChange()` covers the safe
+        // area, and the display scale is compared against the last update here. Moving between
+        // windows that differ in none of these – for example, when a navigation controller
+        // removes a view on push and adds it back on pop – no longer clears measurement caches
+        // and forces a full re-measure and re-render of an unchanged element tree.
+        if (window?.screen.scale ?? UIScreen.main.scale) != lastViewHierarchyUpdateDisplayScale {
+            setNeedsViewHierarchyUpdate()
+        } else {
+            // Still ask for a layout pass: it applies any update that went pending while the
+            // view was off-window – for example, one measured with a `nil` window size that
+            // differs from the next window's size.
+            setNeedsLayout()
+        }
     }
 
     /// Ignore any touches on this view and (pass through) by returning nil if the default `hitTest` implementation returns this view.
@@ -553,6 +569,7 @@ public final class BlueprintView: UIView {
         )
 
         let scale = window?.screen.scale ?? UIScreen.main.scale
+        lastViewHierarchyUpdateDisplayScale = scale
         rootNode.round(from: rootOrigin, correction: rootCorrection, scale: scale)
 
         Logger.logViewUpdateStart(view: self)
