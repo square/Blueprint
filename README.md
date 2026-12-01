@@ -33,6 +33,8 @@ They serve similar purposes, and SwiftUI has heavily influenced Blueprint's API.
 
 ## Getting Started
 
+The minimum deployment target for Blueprint on `main` is 17.0 on both iOS and Mac Catalyst.
+
 ### Swift Package Manager
 
 [![SwiftPM compatible](https://img.shields.io/badge/SwiftPM-compatible-orange.svg)](#swift-package-manager)

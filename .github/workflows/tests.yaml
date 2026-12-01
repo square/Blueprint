@@ -23,14 +23,6 @@ jobs:
       fail-fast: false # Don’t fail-fast so that we get all snapshot test changes
       matrix:
         include:
-          - sdk: "15.4"
-            simctl_runtime: "com.apple.CoreSimulator.SimRuntime.iOS-15-4"
-            installation_required: true
-
-          - sdk: "16.2"
-            simctl_runtime: "com.apple.CoreSimulator.SimRuntime.iOS-16-2"
-            installation_required: true
-
           - sdk: "17.2"
             simctl_runtime: "com.apple.CoreSimulator.SimRuntime.iOS-17-2"
             installation_required: true
