@@ -1028,6 +1028,85 @@ class BlueprintViewTests: XCTestCase {
         XCTAssertEqual(fixture.measureCount, 2, "Measurements after rotating", file: file, line: line)
     }
 
+    func test_didMoveToWindow_reattachingToTheSameWindow_doesNotRenderAgain() {
+        let fixture = WindowMoveFixture()
+        fixture.view.frame = fixture.window.bounds
+        fixture.window.layoutIfNeeded()
+
+        XCTAssertEqual(fixture.renderCount, 1)
+        XCTAssertEqual(fixture.measureCount, 1)
+
+        // Simulates a navigation push and pop: UIKit removes the view from the window and adds
+        // it back, so `didMoveToWindow()` runs both times. Nothing else changes, so the view
+        // should neither measure nor render again.
+        fixture.view.removeFromSuperview()
+        fixture.window.addSubview(fixture.view)
+        fixture.window.layoutIfNeeded()
+
+        XCTAssertEqual(fixture.renderCount, 1, "Renders after reattaching to the same window")
+        XCTAssertEqual(fixture.measureCount, 1, "Measurements after reattaching to the same window")
+    }
+
+    func test_didMoveToWindow_movingToAnotherWindowOfTheSameSize_doesNotRenderAgain() {
+        let fixture = WindowMoveFixture()
+        fixture.view.frame = fixture.window.bounds
+        fixture.window.layoutIfNeeded()
+
+        XCTAssertEqual(fixture.renderCount, 1)
+        XCTAssertEqual(fixture.measureCount, 1)
+
+        let otherWindow = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        otherWindow.addSubview(fixture.view)
+        otherWindow.layoutIfNeeded()
+
+        XCTAssertEqual(fixture.renderCount, 1, "Renders after moving to another window of the same size")
+        XCTAssertEqual(fixture.measureCount, 1, "Measurements after moving to another window of the same size")
+    }
+
+    func test_didMoveToWindow_movingToAWindowOfADifferentSize_rendersWithTheNewWindowSize() {
+        let fixture = WindowMoveFixture()
+        fixture.view.frame = fixture.window.bounds
+        fixture.window.layoutIfNeeded()
+
+        XCTAssertEqual(fixture.renderCount, 1)
+        XCTAssertEqual(fixture.measureCount, 1)
+
+        let smallWindow = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 500))
+        smallWindow.addSubview(fixture.view)
+        smallWindow.layoutIfNeeded()
+
+        XCTAssertEqual(fixture.renderCount, 2, "Renders after moving to a differently sized window")
+        XCTAssertEqual(fixture.view.rootNativeElementViews.first?.tag, 320)
+        XCTAssertEqual(fixture.measureCount, 2, "Measurements after moving to a differently sized window")
+    }
+
+    func test_didMoveToWindow_reattachingToTheSameWindow_stillDeliversLifecycleCallbacks() {
+        var events: [LifecycleTestEvent] = []
+
+        let element = LifecycleTestElement(
+            onAppear: {
+                events.append(.appear(1))
+            },
+            onDisappear: {
+                events.append(.disappear(1))
+            },
+            wrapped: nil
+        )
+
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let view = BlueprintView(element: element)
+        view.ensureLayoutPass()
+
+        window.addSubview(view)
+
+        XCTAssertEqual(events, [.appear(1)])
+
+        view.removeFromSuperview()
+        window.addSubview(view)
+
+        XCTAssertEqual(events, [.appear(1), .disappear(1), .appear(1)])
+    }
+
     func test_lifecycleCallbacks_dont_cause_crash() {
 
         let expectation = expectation(description: "Re-rendered")
@@ -1149,6 +1228,36 @@ fileprivate final class WindowRotationFixture {
 
     func rotateWindow() {
         window.frame = CGRect(x: 0, y: 0, width: 844, height: 390)
+    }
+}
+
+/// A 390 × 844 window with a view whose element reads the window size, counting the view's
+/// renders and measurements.
+fileprivate final class WindowMoveFixture {
+
+    final class Counter {
+        var count = 0
+    }
+
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+    let view: BlueprintView
+
+    var renderCount: Int { metricsDelegate.metrics.count }
+    var measureCount: Int { measurements.count }
+
+    private let metricsDelegate = TestMetricsDelegate()
+    private let measurements: Counter
+
+    init(element: Element? = nil) {
+        let measurements = Counter()
+        self.measurements = measurements
+
+        view = BlueprintView(element: element ?? WindowSizeMeasuringElement { windowSize in
+            measurements.count += 1
+            return CGSize(width: windowSize.width / 2, height: 10)
+        })
+        view.metricsDelegate = metricsDelegate
+        window.addSubview(view)
     }
 }
 
