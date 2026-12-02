@@ -5,18 +5,17 @@ Blueprint elements wrapping commonly used UIKit primitives.
 
 ## Attributed text
 
-Use `AttributedLabel` for ordinary display text. On iOS 17 and later, use
-`AttributedTextView` to display read-only text with TextKit 2. It accepts
+Use `AttributedLabel` for ordinary display text. Use `AttributedTextView` to
+display read-only text with TextKit 2. It accepts
 `NSAttributedString`, including paragraph styles with `NSTextList` membership.
 UIKit provides native links and exposes separate accessible paragraphs by default.
 
-Label-specific link APIs are deprecated starting with iOS 17; use `AttributedTextView`
-for links. The shared `.onLinkTapped` and URL-handler environment APIs remain supported.
+Both controls support links through `.onLinkTapped` and the URL-handler environment.
 Both controls use `Set<TextLinkDetectionType>` for `linkDetectionTypes`; supported
 cases are `.link`, `.phoneNumber`, `.address`, and `.date`. Both controls use the same
 data detection, which is disabled by default and works with selection off.
 `AttributedTextView` exposes detected links through UIKit as attributed links.
-The old nested `AttributedLabel.LinkDetectionType` name remains as a deprecated alias.
+`AttributedLabel.LinkDetectionType` is an alias for `TextLinkDetectionType`.
 
 ```swift
 let list = NSTextList(markerFormat: .disc, options: 0)

@@ -2,7 +2,7 @@ import BlueprintUI
 import Foundation
 import UIKit
 
-/// Displays attributed label content. For interactive links on iOS 17+, use `AttributedTextView`.
+/// Displays attributed label content. Use `AttributedTextView` for native link interaction.
 public struct AttributedLabel: Element, Hashable {
 
     /// The attributed text to render in the label.
@@ -139,17 +139,14 @@ public struct AttributedLabel: Element, Hashable {
     public var accessibilityCustomActions: [AccessibilityElement.CustomAction] = []
 
     /// A set of data types to detect and automatically link in the label.
-    @available(iOS, deprecated: 17.0, message: "Use AttributedTextView.linkDetectionTypes to detect links.")
     public var linkDetectionTypes: Set<TextLinkDetectionType> = []
 
     /// A set of attributes to apply to links in the string.
-    @available(iOS, deprecated: 17.0, message: "Use AttributedTextView.linkAttributes for native link handling.")
     public var linkAttributes: [NSAttributedString.Key: AnyHashable] = [
         .foregroundColor: UIColor.systemBlue,
     ]
 
     /// A set of attributes to apply to links when they are touched.
-    @available(iOS, deprecated: 17.0, message: "Use AttributedTextView for native pressed-link behavior.")
     public var activeLinkAttributes: [NSAttributedString.Key: AnyHashable] = [
         .foregroundColor: UIColor.systemBlue.withAlphaComponent(0.3),
     ]
@@ -209,7 +206,6 @@ public struct AttributedLabel: Element, Hashable {
 // MARK: - Models
 
 extension AttributedLabel {
-    @available(iOS, deprecated: 17.0, renamed: "TextLinkDetectionType")
     public typealias LinkDetectionType = TextLinkDetectionType
 }
 
