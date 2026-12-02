@@ -44,7 +44,12 @@ attributes, including updated fonts when Dynamic Type changes. The public
 
 Set `isSelectable` to `true` to enable text selection and copying. Links are
 interactive by default. When selection is off, text without links passes taps to
-its containing view.
+its containing view. If the text contains a link, the UIKit view receives taps
+across its bounds. Use a gesture recognizer on a UIKit parent to handle other taps.
+
+When a custom URL handler is set, both a tap and **Open Link** in the link menu
+use that handler. The menu also offers **Copy Link** and uses UIKit's link preview.
+With the default URL handler, UIKit supplies the link actions.
 
 Configure `numberOfLines` (zero means unlimited), `textRectOffset`, `shadow`,
 single-line font fitting, tightening, and explicit accessibility properties on

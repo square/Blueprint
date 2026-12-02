@@ -82,7 +82,8 @@ public struct AttributedTextView: UIViewElement {
     public func makeUIView() -> View { View() }
 
     public func updateUIView(_ view: View, with context: UIViewElementContext) {
-        view.update(self, onLinkTap: context.isMeasuring ? nil : context.environment.urlHandler.onTap)
+        let handler = context.environment.urlHandler
+        view.update(self, onLinkTap: context.isMeasuring || handler is DefaultURLHandler ? nil : handler.onTap)
         if context.isMeasuring { view.textView.accessibilityCustomActions = nil }
     }
 
@@ -315,10 +316,11 @@ public struct AttributedTextView: UIViewElement {
                 text = fitted ?? scaledText(at: minimum > 0 ? minimum : upper)
             }
             guard !textView.attributedText.isEqual(to: text) else { return }
-            let selection = textView.selectedRange
-            let sameCharacters = textView.attributedText.string == text.string
+            let selection = textView.isSelectable && textView.attributedText.string.utf16.elementsEqual(text.string.utf16)
+                ? textView.selectedRange
+                : nil
             textView.attributedText = text
-            if textView.isSelectable && sameCharacters { textView.selectedRange = selection }
+            if let selection { textView.selectedRange = selection }
         }
 
         // Read-only text stays accessible when touches pass through to its container.
@@ -341,11 +343,32 @@ public struct AttributedTextView: UIViewElement {
 
         public func textView(_ textView: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction) -> UIAction? {
             guard case .link(let url) = textItem.content, onLinkTap != nil else { return defaultAction }
-            return UIAction { [weak self] _ in self?.onLinkTap?(url) }
+            return openLinkAction(for: url)
         }
 
         public func textView(_ textView: UITextView, menuConfigurationFor textItem: UITextItem, defaultMenu: UIMenu) -> UITextItem.MenuConfiguration? {
-            .init(menu: defaultMenu)
+            guard case .link(let url) = textItem.content, onLinkTap != nil else { return .init(menu: defaultMenu) }
+            let open = openLinkAction(
+                for: url,
+                title: NSLocalizedString(
+                    "Open Link",
+                    comment: "Action in a link menu that opens the URL with the app's link handler"
+                )
+            )
+            let copy = UIAction(
+                title: NSLocalizedString(
+                    "Copy Link",
+                    comment: "Action in a link menu that copies the URL to the clipboard"
+                ),
+                image: UIImage(systemName: "doc.on.doc")
+            ) { _ in
+                UIPasteboard.general.url = url
+            }
+            return .init(menu: UIMenu(children: [open, copy]))
+        }
+
+        private func openLinkAction(for url: URL, title: String = "") -> UIAction {
+            UIAction(title: title) { [weak self] _ in self?.onLinkTap?(url) }
         }
     }
 }

@@ -16,6 +16,23 @@ final class AttributedTextViewInteractionTests: XCTestCase {
         XCTAssertEqual(app.staticTexts["result"].label, "Handler 2: https://example.com/terms")
     }
 
+    func test_openLinkMenuUsesReplacementHandler() {
+        let app = XCUIApplication(bundleIdentifier: "com.squareup.blueprint.BlueprintUICommonControlsTestHost")
+        app.launchArguments = ["-attributed-text-view"]
+        app.launch()
+        let link = app.links["Terms"]
+        XCTAssertTrue(link.waitForExistence(timeout: 5))
+        app.buttons["Replace handler"].tap()
+
+        link.press(forDuration: 1.1)
+        let open = app.buttons["Open Link"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Copy Link"].exists)
+        open.tap()
+
+        XCTAssertEqual(app.staticTexts["result"].label, "Handler 2: https://example.com/terms")
+    }
+
     func test_combinedSingleLinkRetainsTouchInteractionWithHeader() {
         let app = XCUIApplication(bundleIdentifier: "com.squareup.blueprint.BlueprintUICommonControlsTestHost")
         for extra in [[], ["-heading"]] {
