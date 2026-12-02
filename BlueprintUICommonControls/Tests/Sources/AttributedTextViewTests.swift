@@ -291,6 +291,21 @@ final class AttributedTextViewTests: XCTestCase {
         XCTAssertEqual(view.textView.selectedRange, NSRange(location: 7, length: 5))
     }
 
+    func test_unicodeNormalizationClearsSelection() {
+        let decomposed = "e\u{301}e\u{301} term today"
+        var model = AttributedTextView(attributedText: NSAttributedString(string: decomposed)) {
+            $0.isSelectable = true
+        }
+        let view = model.makeUIView()
+        view.update(model)
+        view.textView.selectedRange = (decomposed as NSString).range(of: "term")
+
+        model.attributedText = NSAttributedString(string: "éé term today")
+        view.update(model)
+
+        XCTAssertEqual(view.textView.selectedRange.length, 0)
+    }
+
     func test_unconstrainedMeasurementReturnsFiniteSize() {
         let model = AttributedTextView(attributedText: NSAttributedString(
             string: "A short paragraph",
