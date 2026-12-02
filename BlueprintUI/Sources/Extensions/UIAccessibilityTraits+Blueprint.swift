@@ -21,11 +21,4 @@ extension UIAccessibilityTraits {
     /// 27
     /// ```
     package static let backButton: UIAccessibilityTraits = UIAccessibilityTraits(rawValue: 1 << 27)
-
-
-    /// `UIAccessibilityTraits` contains a trait that is used on `UISwitch`
-    /// prior to iOS 17 this trait was private but was later exposed as `.toggleButton`.
-    /// We will reference the trait by its raw value but provide an alternative name to avoid conflicting with the public trait .
-    ///
-    package static let _toggleButton = UIAccessibilityTraits(rawValue: 1 << 53)
 }

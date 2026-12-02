@@ -119,7 +119,7 @@ extension UIAccessibilityTraits {
             case .backButton:
                 formUnion(.backButton)
             case .toggleButton:
-                formUnion(._toggleButton)
+                formUnion(.toggleButton)
             }
         }
     }

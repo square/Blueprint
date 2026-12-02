@@ -3,7 +3,7 @@ import ProjectDescription
 
 public let blueprintBundleIdPrefix = "com.squareup.blueprint"
 public let blueprintDestinations: ProjectDescription.Destinations = .iOS
-public let blueprintDeploymentTargets: DeploymentTargets = .iOS("15.0")
+public let blueprintDeploymentTargets: DeploymentTargets = .iOS("17.0")
 
 public let blueprintDependencies: [TargetDependency] = [
     .external(name: "BlueprintUI"),

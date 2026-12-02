@@ -53,7 +53,7 @@ let project = Project(
             destinations: .iOS,
             product: .uiTests,
             bundleId: "$(inherited).UITests",
-            deploymentTargets: .iOS("15.0"),
+            deploymentTargets: blueprintDeploymentTargets,
             sources: ["../BlueprintUI/Tests/Extensions/**", "../BlueprintUI/UITests/**"],
             dependencies: [.target(name: "BlueprintUI_TestHost")]
         ),
@@ -63,7 +63,7 @@ let project = Project(
             destinations: .iOS,
             product: .uiTests,
             bundleId: "$(inherited).UITests",
-            deploymentTargets: .iOS("15.0"),
+            deploymentTargets: blueprintDeploymentTargets,
             sources: ["../BlueprintUI/Tests/Extensions/**", "../BlueprintUICommonControls/UITests/**"],
             dependencies: [.target(name: "BlueprintUICommonControls_TestHost")]
         ),
