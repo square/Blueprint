@@ -39,6 +39,10 @@ public final class BlueprintView: UIView {
     private(set) var needsViewHierarchyUpdate: Bool = true
     private var hasUpdatedViewHierarchy: Bool = false
     private var lastViewHierarchyUpdateBounds: CGRect = .zero
+    /// Stays `nil` until the view updates in a window, so its first update in a window counts as a
+    /// window size change and invalidates the intrinsic content size. Auto Layout may have measured
+    /// the view before it had a width, so don't seed this value earlier, for example in
+    /// `didMoveToWindow()`.
     private var lastViewHierarchyUpdateWindowSize: CGSize?
 
     /// Used to detect reentrant updates
@@ -499,7 +503,11 @@ public final class BlueprintView: UIView {
 
         if windowSizeChanged {
             // Auto Layout may still hold an intrinsic size that was measured in the old window size,
-            // even when an update was already pending.
+            // even when an update was already pending. The first update in a window counts as a window
+            // size change too: Auto Layout may have measured the view before it had a width, which would
+            // leave width-dependent content such as wrapping text at the wrong height. Auto Layout reads
+            // the size again in this pass, so a view it sizes may render twice; a view laid out by frame
+            // doesn't.
             invalidateIntrinsicContentSize()
         }
 
