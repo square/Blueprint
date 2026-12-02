@@ -103,7 +103,7 @@ final class TextLinkViewController: UIViewController {
                     caption("Both controls detect links with selection off.")
                 }
                 if renderer != 2 {
-                    caption("AttributedLabel" + ([Example.links, .detected].contains(example) ? " — legacy link support" : ""))
+                    caption("AttributedLabel")
                     specimen(example, textView: false)
                 }
                 if renderer != 1 {
