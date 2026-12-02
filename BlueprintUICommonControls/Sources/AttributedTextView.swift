@@ -343,32 +343,11 @@ public struct AttributedTextView: UIViewElement {
 
         public func textView(_ textView: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction) -> UIAction? {
             guard case .link(let url) = textItem.content, onLinkTap != nil else { return defaultAction }
-            return openLinkAction(for: url)
+            return UIAction { [weak self] _ in self?.onLinkTap?(url) }
         }
 
         public func textView(_ textView: UITextView, menuConfigurationFor textItem: UITextItem, defaultMenu: UIMenu) -> UITextItem.MenuConfiguration? {
-            guard case .link(let url) = textItem.content, onLinkTap != nil else { return .init(menu: defaultMenu) }
-            let open = openLinkAction(
-                for: url,
-                title: NSLocalizedString(
-                    "Open Link",
-                    comment: "Action in a link menu that opens the URL with the app's link handler"
-                )
-            )
-            let copy = UIAction(
-                title: NSLocalizedString(
-                    "Copy Link",
-                    comment: "Action in a link menu that copies the URL to the clipboard"
-                ),
-                image: UIImage(systemName: "doc.on.doc")
-            ) { _ in
-                UIPasteboard.general.url = url
-            }
-            return .init(menu: UIMenu(children: [open, copy]))
-        }
-
-        private func openLinkAction(for url: URL, title: String = "") -> UIAction {
-            UIAction(title: title) { [weak self] _ in self?.onLinkTap?(url) }
+            .init(menu: defaultMenu)
         }
     }
 }
