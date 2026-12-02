@@ -367,16 +367,16 @@ public final class BlueprintView: UIView {
         super.didMoveToWindow()
         isVisible = (window != nil)
 
-        // A window change affects rendering only through its window size, its safe area insets
-        // and its screen's display scale. `updateViewHierarchyIfNeeded()` re-renders when the
-        // window size differs from the last update, `safeAreaInsetsDidChange()` covers the safe
-        // area, and the display scale is compared against the last update here. Moving between
-        // windows that differ in none of these – for example, when a navigation controller
-        // removes a view on push and adds it back on pop – no longer clears measurement caches
-        // and forces a full re-measure and re-render of an unchanged element tree.
-        let nextDisplayScale = window?.screen.scale ?? UIScreen.main.scale
-
-        if nextDisplayScale != lastViewHierarchyUpdateDisplayScale {
+        // Window size changes are checked in `updateViewHierarchyIfNeeded()`, and safe-area
+        // changes arrive via `safeAreaInsetsDidChange()`. Still force a full invalidation when
+        // attaching to a window with a different display scale, or when this view inherits an
+        // environment from a containing `BlueprintView` (which may have changed while detached).
+        // Otherwise – for example, when a navigation controller removes a top-level view on push
+        // and adds it back on pop – avoid clearing measurement caches and re-rendering an
+        // unchanged element tree.
+        if let window = window, window.screen.scale != lastViewHierarchyUpdateDisplayScale {
+            setNeedsViewHierarchyUpdate()
+        } else if automaticallyInheritsEnvironmentFromContainingBlueprintViews, inheritedBlueprintEnvironment != nil {
             setNeedsViewHierarchyUpdate()
         } else {
             // Still ask for a layout pass: it applies any update that went pending while the

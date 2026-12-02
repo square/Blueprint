@@ -1029,11 +1029,13 @@ class BlueprintViewTests: XCTestCase {
     }
 
     func test_didMoveToWindow_reattachingToTheSameWindow_doesNotRenderAgain() {
-        let fixture = WindowMoveFixture()
+        let fixture = WindowRotationFixture()
+        let fittingSize = CGSize(width: 343, height: 600)
         fixture.view.frame = fixture.window.bounds
         fixture.window.layoutIfNeeded()
 
         XCTAssertEqual(fixture.renderCount, 1)
+        XCTAssertEqual(fixture.view.sizeThatFits(fittingSize), CGSize(width: 195, height: 10))
         XCTAssertEqual(fixture.measureCount, 1)
 
         // Simulates a navigation push and pop: UIKit removes the view from the window and adds
@@ -1044,15 +1046,18 @@ class BlueprintViewTests: XCTestCase {
         fixture.window.layoutIfNeeded()
 
         XCTAssertEqual(fixture.renderCount, 1, "Renders after reattaching to the same window")
+        XCTAssertEqual(fixture.view.sizeThatFits(fittingSize), CGSize(width: 195, height: 10))
         XCTAssertEqual(fixture.measureCount, 1, "Measurements after reattaching to the same window")
     }
 
     func test_didMoveToWindow_movingToAnotherWindowOfTheSameSize_doesNotRenderAgain() {
-        let fixture = WindowMoveFixture()
+        let fixture = WindowRotationFixture()
+        let fittingSize = CGSize(width: 343, height: 600)
         fixture.view.frame = fixture.window.bounds
         fixture.window.layoutIfNeeded()
 
         XCTAssertEqual(fixture.renderCount, 1)
+        XCTAssertEqual(fixture.view.sizeThatFits(fittingSize), CGSize(width: 195, height: 10))
         XCTAssertEqual(fixture.measureCount, 1)
 
         let otherWindow = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
@@ -1060,15 +1065,18 @@ class BlueprintViewTests: XCTestCase {
         otherWindow.layoutIfNeeded()
 
         XCTAssertEqual(fixture.renderCount, 1, "Renders after moving to another window of the same size")
+        XCTAssertEqual(fixture.view.sizeThatFits(fittingSize), CGSize(width: 195, height: 10))
         XCTAssertEqual(fixture.measureCount, 1, "Measurements after moving to another window of the same size")
     }
 
     func test_didMoveToWindow_movingToAWindowOfADifferentSize_rendersWithTheNewWindowSize() {
-        let fixture = WindowMoveFixture()
+        let fixture = WindowRotationFixture()
+        let fittingSize = CGSize(width: 343, height: 600)
         fixture.view.frame = fixture.window.bounds
         fixture.window.layoutIfNeeded()
 
         XCTAssertEqual(fixture.renderCount, 1)
+        XCTAssertEqual(fixture.view.sizeThatFits(fittingSize), CGSize(width: 195, height: 10))
         XCTAssertEqual(fixture.measureCount, 1)
 
         let smallWindow = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 500))
@@ -1077,7 +1085,57 @@ class BlueprintViewTests: XCTestCase {
 
         XCTAssertEqual(fixture.renderCount, 2, "Renders after moving to a differently sized window")
         XCTAssertEqual(fixture.view.rootNativeElementViews.first?.tag, 320)
+        XCTAssertEqual(fixture.view.sizeThatFits(fittingSize), CGSize(width: 160, height: 10))
         XCTAssertEqual(fixture.measureCount, 2, "Measurements after moving to a differently sized window")
+    }
+
+    func test_didMoveToWindow_reattachingNestedBlueprintView_picksUpChangedInheritedEnvironment() {
+        enum ThemeKey: EnvironmentKey {
+            static let defaultValue = "default"
+        }
+
+        struct ContainerElement: Element {
+            var build: () -> UIView
+
+            var content: ElementContent {
+                ElementContent(intrinsicSize: .zero)
+            }
+
+            func backingViewDescription(with context: ViewDescriptionContext) -> ViewDescription? {
+                UIView.describe { config in
+                    config.builder = build
+                }
+            }
+        }
+
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let container = UIView(frame: window.bounds)
+
+        let outerView = BlueprintView(element: ContainerElement { container })
+        outerView.frame = window.bounds
+        outerView.environment[ThemeKey.self] = "light"
+        window.addSubview(outerView)
+
+        var renderedTheme: String?
+        let innerView = BlueprintView(element: EnvironmentReader { environment in
+            renderedTheme = environment[ThemeKey.self]
+            return Empty()
+        })
+        innerView.frame = container.bounds
+        container.addSubview(innerView)
+
+        window.layoutIfNeeded()
+        XCTAssertEqual(renderedTheme, "light")
+
+        // Detach the inner view, change the outer view's environment, and reattach.
+        innerView.removeFromSuperview()
+        outerView.environment[ThemeKey.self] = "dark"
+        window.layoutIfNeeded()
+
+        container.addSubview(innerView)
+        window.layoutIfNeeded()
+
+        XCTAssertEqual(renderedTheme, "dark")
     }
 
     func test_didMoveToWindow_reattachingToTheSameWindow_stillDeliversLifecycleCallbacks() {
@@ -1228,36 +1286,6 @@ fileprivate final class WindowRotationFixture {
 
     func rotateWindow() {
         window.frame = CGRect(x: 0, y: 0, width: 844, height: 390)
-    }
-}
-
-/// A 390 × 844 window with a view whose element reads the window size, counting the view's
-/// renders and measurements.
-fileprivate final class WindowMoveFixture {
-
-    final class Counter {
-        var count = 0
-    }
-
-    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-    let view: BlueprintView
-
-    var renderCount: Int { metricsDelegate.metrics.count }
-    var measureCount: Int { measurements.count }
-
-    private let metricsDelegate = TestMetricsDelegate()
-    private let measurements: Counter
-
-    init(element: Element? = nil) {
-        let measurements = Counter()
-        self.measurements = measurements
-
-        view = BlueprintView(element: element ?? WindowSizeMeasuringElement { windowSize in
-            measurements.count += 1
-            return CGSize(width: windowSize.width / 2, height: 10)
-        })
-        view.metricsDelegate = metricsDelegate
-        window.addSubview(view)
     }
 }
 
