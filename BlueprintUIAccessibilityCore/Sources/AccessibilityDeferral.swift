@@ -82,7 +82,7 @@ public struct AccessibilityDeferral {
             case .error:
                 let content = AXCustomContent(
                     attributedLabel: .init(string: LocalizedStrings.Accessibility.errorTitle),
-                    attributedValue: [label, value].joinedAccessibilityText() ?? .init(string: "")
+                    attributedValue: AccessibilityComposition.joinedText([label, value]) ?? .init(string: "")
                 )
                 content.importance = .high
                 return content

@@ -6,6 +6,18 @@ import UIKit.UIAccessibilityIdentification
 public struct AccessibilityComposition {
     public typealias Filter = (NSObject) -> Bool
     public typealias Sorting = (NSObject, NSObject) -> Bool
+
+    /// Joins nonempty parts with a comma and space, preserving their attributes and order.
+    /// Returns `nil` when all parts are empty or `nil`.
+    public static func joinedText(_ parts: [NSAttributedString?]) -> NSAttributedString? {
+        let result = NSMutableAttributedString(string: "")
+        for part in parts {
+            guard let part, part.length > 0 else { continue }
+            if result.length > 0 { result.append(.init(string: ", ")) }
+            result.append(part)
+        }
+        return result.length == 0 ? nil : NSAttributedString(attributedString: result)
+    }
 }
 
 
@@ -127,9 +139,9 @@ extension AccessibilityComposition {
                 }
             }
 
-            attributedLabel = labels.removingDuplicates.joinedAccessibilityText()
-            attributedValue = values.removingDuplicates.joinedAccessibilityText()
-            attributedHint = hints.removingDuplicates.joinedAccessibilityText()
+            attributedLabel = AccessibilityComposition.joinedText(labels.removingDuplicates)
+            attributedValue = AccessibilityComposition.joinedText(values.removingDuplicates)
+            attributedHint = AccessibilityComposition.joinedText(hints.removingDuplicates)
 
             let identifier = identifiers
                 .removingDuplicates
@@ -145,9 +157,9 @@ extension AccessibilityComposition {
         internal func merge(with other: AccessibilityComposition.CompositeRepresentation?) -> AccessibilityComposition.CompositeRepresentation {
             guard let other else { return self }
             var new = AccessibilityComposition.CompositeRepresentation([], invalidator: invalidator)
-            new.attributedLabel = [attributedLabel, other.attributedLabel].joinedAccessibilityText()
-            new.attributedValue = [attributedValue, other.attributedValue].joinedAccessibilityText()
-            new.attributedHint = [attributedHint, other.attributedHint].joinedAccessibilityText()
+            new.attributedLabel = AccessibilityComposition.joinedText([attributedLabel, other.attributedLabel])
+            new.attributedValue = AccessibilityComposition.joinedText([attributedValue, other.attributedValue])
+            new.attributedHint = AccessibilityComposition.joinedText([attributedHint, other.attributedHint])
             let identifier = [identifier, other.identifier]
                 .compactMap { $0 }
                 .filter { !$0.isEmpty }
@@ -655,9 +667,18 @@ extension AccessibilityCombinable {
         if shouldMergeFirstChild,
            let child = accessibility?.interactiveChildren?.first
         {
-            accessibilityAttributedLabel = [accessibilityAttributedLabel, child.attributedLabel].removingDuplicates.joinedAccessibilityText()
-            accessibilityAttributedValue = [accessibilityAttributedValue, child.attributedValue].removingDuplicates.joinedAccessibilityText()
-            accessibilityAttributedHint = [accessibilityAttributedHint, child.attributedHint].removingDuplicates.joinedAccessibilityText()
+            accessibilityAttributedLabel = AccessibilityComposition.joinedText([
+                accessibilityAttributedLabel,
+                child.attributedLabel,
+            ].removingDuplicates)
+            accessibilityAttributedValue = AccessibilityComposition.joinedText([
+                accessibilityAttributedValue,
+                child.attributedValue,
+            ].removingDuplicates)
+            accessibilityAttributedHint = AccessibilityComposition.joinedText([
+                accessibilityAttributedHint,
+                child.attributedHint,
+            ].removingDuplicates)
             accessibilityIdentifier = [accessibilityIdentifier, child.identifier].removingDuplicates.compactMap { $0 }.joined(separator: "-")
             accessibilityTraits = accessibilityTraits.union(child.traits)
             if let rotors = child.rotors, !rotors.isEmpty {
@@ -691,7 +712,7 @@ extension AccessibilityCombinable {
 
             // Resolve each child's value using its traits before adding it to the combined value.
             if let values = accessibility?.interactiveChildren?.compactMap({ $0.traits.interpret(value: $0.attributedValue) }) {
-                accessibilityAttributedValue = ([accessibilityAttributedValue] + values).joinedAccessibilityText()
+                accessibilityAttributedValue = AccessibilityComposition.joinedText([accessibilityAttributedValue] + values)
             }
         }
         accessibilityCustomActions = accessibilityCustomActions?.filter { !$0.name.isEmpty }
