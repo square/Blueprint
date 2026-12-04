@@ -949,6 +949,33 @@ class BlueprintViewTests: XCTestCase {
         XCTAssertEqual(view.bounds.height, 50)
     }
 
+    func test_intrinsicContentSize_usesTheViewsWidthOnFirstLayout() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+
+        // Measures like wrapping text: one 780-point line without a width, more 20-point lines
+        // in a narrower width.
+        let view = BlueprintView(element: MeasurableElement { constraint in
+            guard let width = constraint.width.constrainedValue else {
+                return CGSize(width: 780, height: 20)
+            }
+            return CGSize(width: width, height: 20 * (780 / width).rounded(.up))
+        })
+        view.translatesAutoresizingMaskIntoConstraints = false
+        window.addSubview(view)
+
+        // No height constraint, so Auto Layout sizes the view by its intrinsic height. It first
+        // reads that height before the view has a width.
+        NSLayoutConstraint.activate([
+            view.topAnchor.constraint(equalTo: window.topAnchor),
+            view.leadingAnchor.constraint(equalTo: window.leadingAnchor),
+            view.trailingAnchor.constraint(equalTo: window.trailingAnchor),
+        ])
+
+        window.layoutIfNeeded()
+
+        XCTAssertEqual(view.bounds.size, CGSize(width: 390, height: 40))
+    }
+
     /// A view whose height is `windowSize.width / 10`, in a 700-point-wide window, with
     /// constraints that fix its width.
     private func makeWindowWithFixedWidthAutoLayoutView() -> (UIWindow, BlueprintView) {
