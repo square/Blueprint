@@ -11,7 +11,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.4.0
 
       - name: Read env
         run: cat .github/workflows/env.properties >> $GITHUB_ENV
@@ -20,7 +20,7 @@ jobs:
         run: sudo xcode-select -s /Applications/Xcode_${{ env.xcode_version }}.app
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@v1.347.0
         with:
           # Uses version specified in .ruby_version
           bundler-cache: true # runs 'bundle install' and caches installed gems automatically
@@ -31,7 +31,7 @@ jobs:
           bundle exec ./generate_docs.sh
 
       - name: Deploy to GitHub Pages
-        uses: crazy-max/ghaction-github-pages@v2
+        uses: crazy-max/ghaction-github-pages@v2.7.0
         with:
           target_branch: gh-pages
           build_dir: .docs

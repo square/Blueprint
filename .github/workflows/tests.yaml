@@ -28,8 +28,8 @@ jobs:
             installation_required: true
 
     steps:
-    - uses: actions/checkout@v4
-    - uses: jdx/mise-action@v2
+    - uses: actions/checkout@v4.4.0
+    - uses: jdx/mise-action@v2.4.4
 
     - name: Read env
       run: cat .github/workflows/env.properties >> $GITHUB_ENV
@@ -75,14 +75,14 @@ jobs:
         git ls-files -mo BlueprintUICommonControls/Tests/Sources/Resources/ReferenceImages | xargs tar -cvf snapshot_changes_${{ matrix.sdk }}.tar
 
     - name: Archive snapshot changes
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v4.6.2
       if: ${{ failure() }}
       with:
         name: snapshot_changes_${{ matrix.sdk }}
         path: snapshot_changes_${{ matrix.sdk }}.tar
         
     - name: Archive TestResult
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v4.6.2
       if: ${{ failure() }}
       with:
         name: TestResult.xcresult
