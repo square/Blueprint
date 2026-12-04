@@ -15,8 +15,8 @@ jobs:
     runs-on: macos-15-xlarge
 
     steps:
-    - uses: actions/checkout@v4
-    - uses: jdx/mise-action@v2
+    - uses: actions/checkout@v4.4.0
+    - uses: jdx/mise-action@v2.4.4
 
     - name: Run swiftformat
       run: swiftformat --lint .
