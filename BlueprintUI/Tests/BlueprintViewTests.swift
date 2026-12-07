@@ -952,14 +952,7 @@ class BlueprintViewTests: XCTestCase {
     func test_intrinsicContentSize_usesTheViewsWidthOnFirstLayout() {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
 
-        // Measures like wrapping text: one 780-point line without a width, more 20-point lines
-        // in a narrower width.
-        let view = BlueprintView(element: MeasurableElement { constraint in
-            guard let width = constraint.width.constrainedValue else {
-                return CGSize(width: 780, height: 20)
-            }
-            return CGSize(width: width, height: 20 * (780 / width).rounded(.up))
-        })
+        let view = BlueprintView(element: WrappingTextLikeElement())
         view.translatesAutoresizingMaskIntoConstraints = false
         window.addSubview(view)
 
@@ -974,6 +967,80 @@ class BlueprintViewTests: XCTestCase {
         window.layoutIfNeeded()
 
         XCTAssertEqual(view.bounds.size, CGSize(width: 390, height: 40))
+    }
+
+    func test_intrinsicContentSize_updatesWhenOnlyTheViewsWidthChanges() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+
+        let view = BlueprintView(element: WrappingTextLikeElement())
+        view.translatesAutoresizingMaskIntoConstraints = false
+        window.addSubview(view)
+
+        let widthConstraint = view.widthAnchor.constraint(equalToConstant: 390)
+        NSLayoutConstraint.activate([
+            view.topAnchor.constraint(equalTo: window.topAnchor),
+            view.leadingAnchor.constraint(equalTo: window.leadingAnchor),
+            widthConstraint,
+        ])
+
+        window.layoutIfNeeded()
+        XCTAssertEqual(view.bounds.size, CGSize(width: 390, height: 40))
+
+        // The window keeps its size.
+        widthConstraint.constant = 150
+        window.layoutIfNeeded()
+
+        XCTAssertEqual(view.bounds.size, CGSize(width: 150, height: 120))
+    }
+
+    func test_layout_rendersOnceWhenTheWidthOfAViewLaidOutByFrameChanges() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+
+        let metricsDelegate = TestMetricsDelegate()
+        let view = BlueprintView(element: WrappingTextLikeElement())
+        view.metricsDelegate = metricsDelegate
+        view.frame = CGRect(x: 0, y: 0, width: 390, height: 100)
+        window.addSubview(view)
+        window.layoutIfNeeded()
+
+        XCTAssertEqual(metricsDelegate.metrics.count, 1)
+
+        view.frame.size.width = 150
+        window.layoutIfNeeded()
+
+        XCTAssertEqual(metricsDelegate.metrics.count, 2)
+        XCTAssertEqual(view.bounds.size, CGSize(width: 150, height: 100))
+    }
+
+    func test_intrinsicContentSize_settlesWhenTheViewsWidthFollowsItsIntrinsicWidth() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 844))
+
+        let metricsDelegate = TestMetricsDelegate()
+        let view = BlueprintView(element: WrappingTextLikeElement())
+        view.metricsDelegate = metricsDelegate
+        view.translatesAutoresizingMaskIntoConstraints = false
+        window.addSubview(view)
+
+        // Only the intrinsic size sets the view's width, up to the window's width. Each width
+        // change invalidates the intrinsic size, so Auto Layout measures the view again until
+        // its width stops changing.
+        NSLayoutConstraint.activate([
+            view.topAnchor.constraint(equalTo: window.topAnchor),
+            view.centerXAnchor.constraint(equalTo: window.centerXAnchor),
+            view.widthAnchor.constraint(lessThanOrEqualTo: window.widthAnchor),
+        ])
+
+        window.layoutIfNeeded()
+
+        // Three 130-point words fit on a line in 400 points.
+        XCTAssertEqual(view.bounds.size, CGSize(width: 390, height: 40))
+
+        let renderCount = metricsDelegate.metrics.count
+        view.setNeedsLayout()
+        window.layoutIfNeeded()
+
+        XCTAssertEqual(view.bounds.size, CGSize(width: 390, height: 40))
+        XCTAssertEqual(metricsDelegate.metrics.count, renderCount, "Renders after the view settled")
     }
 
     /// A view whose height is `windowSize.width / 10`, in a 700-point-wide window, with
@@ -1119,6 +1186,31 @@ fileprivate struct MeasurableElement: Element {
     var content: ElementContent {
         ElementContent { constraint -> CGSize in
             validate(constraint)
+        }
+    }
+
+    func backingViewDescription(with context: ViewDescriptionContext) -> ViewDescription? {
+        nil
+    }
+}
+
+/// Measures like wrapping text: six 130-point words on 20-point lines, all on one line without a
+/// width, and as many per line as fit in a narrower width.
+fileprivate struct WrappingTextLikeElement: Element {
+
+    var content: ElementContent {
+        ElementContent { constraint -> CGSize in
+            let wordCount: CGFloat = 6
+            let wordWidth: CGFloat = 130
+            let lineHeight: CGFloat = 20
+
+            guard let width = constraint.width.constrainedValue else {
+                return CGSize(width: wordCount * wordWidth, height: lineHeight)
+            }
+
+            let wordsPerLine = max(1, (width / wordWidth).rounded(.down))
+            let lineCount = (wordCount / wordsPerLine).rounded(.up)
+            return CGSize(width: min(wordCount, wordsPerLine) * wordWidth, height: lineCount * lineHeight)
         }
     }
 

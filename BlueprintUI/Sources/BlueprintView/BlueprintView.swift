@@ -40,9 +40,9 @@ public final class BlueprintView: UIView {
     private var hasUpdatedViewHierarchy: Bool = false
     private var lastViewHierarchyUpdateBounds: CGRect = .zero
     /// Stays `nil` until the view updates in a window, so its first update in a window counts as a
-    /// window size change and invalidates the intrinsic content size. Auto Layout may have measured
-    /// the view before it had a width, so don't seed this value earlier, for example in
-    /// `didMoveToWindow()`.
+    /// window size change and invalidates the intrinsic content size, even when the view kept its
+    /// width: Auto Layout may hold a size measured before the view had this window's size. Don't seed
+    /// this value earlier, for example in `didMoveToWindow()`.
     private var lastViewHierarchyUpdateWindowSize: CGSize?
 
     /// Used to detect reentrant updates
@@ -490,6 +490,7 @@ public final class BlueprintView: UIView {
 
         let windowSize = window?.bounds.size
         let windowSizeChanged = windowSize != lastViewHierarchyUpdateWindowSize
+        let widthChanged = bounds.width != lastViewHierarchyUpdateBounds.width
 
         guard needsViewHierarchyUpdate || bounds != lastViewHierarchyUpdateBounds || windowSizeChanged else { return }
 
@@ -501,13 +502,14 @@ public final class BlueprintView: UIView {
             return
         }
 
-        if windowSizeChanged {
-            // Auto Layout may still hold an intrinsic size that was measured in the old window size,
-            // even when an update was already pending. The first update in a window counts as a window
-            // size change too: Auto Layout may have measured the view before it had a width, which would
-            // leave width-dependent content such as wrapping text at the wrong height. Auto Layout reads
-            // the size again in this pass, so a view it sizes may render twice; a view laid out by frame
-            // doesn't.
+        if windowSizeChanged || widthChanged {
+            // Auto Layout may still hold an intrinsic size measured in the old window size or at the old
+            // width, including the zero width before the first layout, even when an update was already
+            // pending. The `bounds` observer's invalidation runs while Auto Layout applies the new
+            // frame, and Auto Layout doesn't read the size again until some later pass, so content whose
+            // height depends on its width, such as wrapping text, would keep its old height. Invalidating
+            // during layout makes Auto Layout read the size again in this pass, so a view it sizes may
+            // render twice; a view laid out by frame doesn't.
             invalidateIntrinsicContentSize()
         }
 
