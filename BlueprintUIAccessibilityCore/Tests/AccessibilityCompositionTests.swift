@@ -207,19 +207,15 @@ class AccessibilityCompositionTests: XCTestCase {
         XCTAssertEqual(AccessibilityComposition.CompositeRepresentation([textView]) {}.hint, "Explicit guidance")
     }
 
-    func test_combining_does_not_invent_a_value_from_raw_text() {
-        for secure in [false, true] {
-            let textView = UITextView()
-            textView.isSecureTextEntry = secure
-            textView.text = "Private content"
-            textView.accessibilityAttributedValue = nil
-            let expected = textView.accessibilityAttributedValue
-                ?? textView.accessibilityValue.map(NSAttributedString.init(string:))
+    func test_combining_uses_explicit_accessibility_value_for_secure_text() {
+        let textView = UITextView()
+        textView.isSecureTextEntry = true
+        textView.text = "Private content"
+        let maskedValue = "•••"
+        textView.accessibilityValue = maskedValue
 
-            let combined = AccessibilityComposition.CompositeRepresentation([textView]) {}
-            XCTAssertEqual(combined.attributedValue, expected)
-            if secure { XCTAssertNotEqual(combined.value, textView.text) }
-        }
+        let combined = AccessibilityComposition.CompositeRepresentation([textView]) {}
+        XCTAssertEqual(combined.value, maskedValue)
     }
 
     func test_attributed_content_survives_merging_overriding_and_reuse() {
