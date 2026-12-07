@@ -179,7 +179,6 @@ public struct AttributedTextView: UIViewElement {
         }
     }
 
-    /// The shared UIKit implementation, also suitable for hosting outside Blueprint.
     public final class View: UIView, UITextViewDelegate {
         let textView = TextView(usingTextLayoutManager: true)
         private var onLinkTap: ((URL) -> Void)?
@@ -190,7 +189,7 @@ public struct AttributedTextView: UIViewElement {
         private var fittingWidth: CGFloat?
         private var acceptsTouches = false
 
-        public init() {
+        init() {
             super.init(frame: .zero)
             textView.isEditable = false
             textView.isScrollEnabled = false
@@ -205,7 +204,7 @@ public struct AttributedTextView: UIViewElement {
         @available(*, unavailable)
         required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-        public func update(_ model: AttributedTextView, onLinkTap: ((URL) -> Void)? = nil) {
+        func update(_ model: AttributedTextView, onLinkTap: ((URL) -> Void)? = nil) {
             self.onLinkTap = onLinkTap
             textRectOffset = model.textRectOffset
             adjustsFontSizeToFitWidth = model.adjustsFontSizeToFitWidth

@@ -74,18 +74,25 @@ final class AttributedTextViewInteractionTests: XCTestCase {
 
     func test_combinedTextUsesItsRoleAndPreservesExplicitValues() {
         let app = XCUIApplication(bundleIdentifier: "com.squareup.blueprint.BlueprintUICommonControlsTestHost")
-        for (arguments, label, value) in [
-            (["-label-role"], "Terms Privacy", ""),
-            ([], "", "Terms Privacy"),
-            (["-label-role", "-explicit-value"], "Terms Privacy", "42 dollars"),
-            (["-label-role", "-single-link"], "Terms", ""),
-        ] {
+        let cases: [(arguments: [String], label: String, value: String, hint: String?)] = [
+            (["-label-role"], "Terms Privacy", "", nil),
+            ([], "", "Terms Privacy", nil),
+            (["-value-role"], "", "Terms Privacy", nil),
+            (["-hint-role"], "", "", "Terms Privacy"),
+            (["-label-role", "-explicit-value"], "Terms Privacy", "42 dollars", nil),
+            (["-label-role", "-single-link"], "Terms", "", nil),
+        ]
+        for (arguments, label, value, hint) in cases {
             app.launchArguments = ["-attributed-text-view", "-combine"] + arguments
             app.launch()
             let combined = app.descendants(matching: .any)["composed"]
             XCTAssertTrue(combined.waitForExistence(timeout: 5))
             XCTAssertEqual(combined.label, label)
             XCTAssertEqual(combined.value as? String ?? "", value)
+            if let hint {
+                app.buttons["Read accessibility hint"].tap()
+                XCTAssertEqual(app.staticTexts["result"].label, hint)
+            }
         }
     }
 

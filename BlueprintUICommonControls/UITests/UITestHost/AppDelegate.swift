@@ -61,14 +61,16 @@ private final class AttributedTextViewTestController: UIViewController, UITextVi
         } else {
             view.addSubview(blueprint)
         }
-        for (index, title) in ["Replace handler", "Disable detection", "Activate accessibility"].enumerated() {
+        let readsHint = ProcessInfo.processInfo.arguments.contains("-hint-role")
+        let accessibilityButtonTitle = readsHint ? "Read accessibility hint" : "Activate accessibility"
+        for (index, title) in ["Replace handler", "Disable detection", accessibilityButtonTitle].enumerated() {
             let button = UIButton(type: .system)
             button.setTitle(title, for: .normal)
             button.frame = CGRect(x: 20, y: CGFloat(300 + index * 60), width: 300, height: 44)
             button.addAction(UIAction { [weak self] _ in
                 guard let self else { return }
                 if index == 2 {
-                    activateAccessibility()
+                    inspectAccessibility(readsHint: readsHint)
                     return
                 }
                 if index == 0 { handler += 1 } else { detectsLinks = false }
@@ -79,7 +81,7 @@ private final class AttributedTextViewTestController: UIViewController, UITextVi
         update()
     }
 
-    private func activateAccessibility() {
+    private func inspectAccessibility(readsHint: Bool) {
         func find(in view: UIView, matching: (UIView) -> Bool) -> UIView? {
             if matching(view) { return view }
             for child in view.subviews {
@@ -88,7 +90,9 @@ private final class AttributedTextViewTestController: UIViewController, UITextVi
             return nil
         }
         guard let target = find(in: view, matching: { $0.accessibilityIdentifier == "composed" }) else { return }
-        if !target.accessibilityActivate() {
+        if readsHint {
+            result.text = target.accessibilityHint
+        } else if !target.accessibilityActivate() {
             result.text = "Native fallback; link=\(target.accessibilityTraits.contains(.link)); header=\(target.accessibilityTraits.contains(.header))"
         }
     }
@@ -149,6 +153,10 @@ private final class AttributedTextViewTestController: UIViewController, UITextVi
         let element = AttributedTextView(attributedText: text) {
             if ProcessInfo.processInfo.arguments.contains("-label-role") {
                 $0.textAccessibilityRole = .label
+            } else if ProcessInfo.processInfo.arguments.contains("-value-role") {
+                $0.textAccessibilityRole = .value
+            } else if ProcessInfo.processInfo.arguments.contains("-hint-role") {
+                $0.textAccessibilityRole = .hint
             }
             if ProcessInfo.processInfo.arguments.contains("-explicit-value") {
                 $0.accessibilityValue = "42 dollars"

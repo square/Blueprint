@@ -38,8 +38,7 @@ the markers; the string does not need bullet characters or tabs.
 
 The view expands to fit the available width and its content. Put long documents
 inside a scrolling container. Callers supply the text's fonts and other
-attributes, including updated fonts when Dynamic Type changes. The public
-`AttributedTextView.View` provides the same UIKit implementation for other hosts.
+attributes, including updated fonts when Dynamic Type changes.
 
 Set `isSelectable` to `true` to enable text selection and copying. Links are
 interactive by default. When selection is off, text without links passes taps to
