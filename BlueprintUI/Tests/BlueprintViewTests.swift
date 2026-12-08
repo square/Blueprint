@@ -1102,10 +1102,13 @@ class BlueprintViewTests: XCTestCase {
 
         window.layoutIfNeeded()
 
-        // Uses up this turn's width change invalidations.
+        // Uses up this turn's width change invalidations, each of which updates the height.
         for index in 0..<BlueprintView.maximumWidthChangeInvalidationsPerRunLoopTurn {
-            widthConstraint.constant = index.isMultiple(of: 2) ? 150 : 390
+            let isNarrow = index.isMultiple(of: 2)
+            widthConstraint.constant = isNarrow ? 150 : 390
             window.layoutIfNeeded()
+
+            XCTAssertEqual(view.bounds.size, isNarrow ? CGSize(width: 150, height: 120) : CGSize(width: 390, height: 40))
         }
 
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))

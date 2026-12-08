@@ -48,10 +48,11 @@ public final class BlueprintView: UIView {
     /// How many width changes have invalidated the intrinsic content size during layout since the
     /// last main run loop turn.
     private var widthChangeInvalidationCount = 0
-    /// A width that settles needs one invalidation after each resize; this leaves room for a view
-    /// that's resized a few times in one turn. A view whose width depends on its own intrinsic size
-    /// may never settle, and Auto Layout would otherwise keep measuring it inside one layout pass.
-    static let maximumWidthChangeInvalidationsPerRunLoopTurn = 4
+    /// A view whose width depends on its own intrinsic size may never settle, and Auto Layout would
+    /// otherwise keep measuring it inside one layout pass. A resize that needs the invalidation needs
+    /// it once, and two leave room for a host that resizes the view twice in one turn. Each one beyond
+    /// what a layout needs costs a render when the width never settles.
+    static let maximumWidthChangeInvalidationsPerRunLoopTurn = 2
 
     /// Used to detect reentrant updates
     private var isInsideUpdate: Bool = false
