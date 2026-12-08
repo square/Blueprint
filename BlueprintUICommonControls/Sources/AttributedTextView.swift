@@ -82,9 +82,23 @@ public struct AttributedTextView: UIViewElement {
     public func makeUIView() -> View { View() }
 
     public func updateUIView(_ view: View, with context: UIViewElementContext) {
-        let handler = context.environment.urlHandler
-        view.update(self, onLinkTap: context.isMeasuring || handler is DefaultURLHandler ? nil : handler.onTap)
-        if context.isMeasuring { view.textView.accessibilityCustomActions = nil }
+        update(view, environment: context.environment, isMeasuring: context.isMeasuring)
+    }
+
+    public func backingViewDescription(with context: ViewDescriptionContext) -> ViewDescription? {
+        View.describe { config in
+            config.builder = makeUIView
+            config.frameRoundingBehavior = .prioritizeSize
+            config.apply { view in
+                update(view, environment: context.environment, isMeasuring: false)
+            }
+        }
+    }
+
+    private func update(_ view: View, environment: Environment, isMeasuring: Bool) {
+        let handler = environment.urlHandler
+        view.update(self, onLinkTap: isMeasuring || handler is DefaultURLHandler ? nil : handler.onTap)
+        if isMeasuring { view.textView.accessibilityCustomActions = nil }
     }
 
     final class TextView: UITextView, AccessibilityCompositionTextProvider {
@@ -280,13 +294,15 @@ public struct AttributedTextView: UIViewElement {
             setNeedsLayout()
         }
 
+        private var fitsSingleLine: Bool {
+            adjustsFontSizeToFitWidth && textView.textContainer.maximumNumberOfLines == 1
+        }
+
         private func applyText(fitting width: CGFloat) {
             guard fittingWidth != width else { return }
             fittingWidth = width
             var text = sourceText
-            if adjustsFontSizeToFitWidth, textView.textContainer.maximumNumberOfLines == 1,
-               width > 0, width.isFinite, minimumScaleFactor < 1, sourceText.size().width > width
-            {
+            if fitsSingleLine, width > 0, width.isFinite, minimumScaleFactor < 1, sourceText.size().width > width {
                 func scaledText(at scale: CGFloat) -> NSAttributedString {
                     let scaled = NSMutableAttributedString(attributedString: sourceText)
                     scaled.enumerateAttribute(.font, in: NSRange(location: 0, length: scaled.length)) { value, range, _ in
@@ -330,13 +346,19 @@ public struct AttributedTextView: UIViewElement {
         public override func layoutSubviews() {
             super.layoutSubviews()
             applyText(fitting: bounds.width)
-            textView.frame = bounds.offsetBy(dx: textRectOffset.horizontal, dy: textRectOffset.vertical)
+            let size = textView.sizeThatFits(CGSize(width: bounds.width, height: .infinity))
+            let verticalInset = max(0, (bounds.height - size.height) / 2)
+            textView.frame = bounds.insetBy(dx: 0, dy: verticalInset)
+                .offsetBy(dx: textRectOffset.horizontal, dy: textRectOffset.vertical)
         }
 
         public override func sizeThatFits(_ size: CGSize) -> CGSize {
             guard sourceText.length > 0 else { return .zero }
-            applyText(fitting: size.width)
-            if adjustsFontSizeToFitWidth && size.width != bounds.width { setNeedsLayout() }
+            if fitsSingleLine {
+                // Reserve the same size as a label before fitting the text for display.
+                let label = AttributedLabel(attributedText: sourceText) { $0.numberOfLines = 1 }
+                return label.content.measure(in: SizeConstraint(size), environment: .empty)
+            }
             return textView.sizeThatFits(size)
         }
 

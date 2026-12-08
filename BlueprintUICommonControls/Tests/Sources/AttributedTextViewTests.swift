@@ -105,7 +105,7 @@ final class AttributedTextViewTests: XCTestCase {
         XCTAssertEqual(view.sizeThatFits(size), full)
     }
 
-    func test_fontFittingMatchesMeasurementAndDisplayAndResets() throws {
+    func test_fontFittingReservesLabelSizeAndCentersFittedText() throws {
         var model = AttributedTextView(attributedText: NSAttributedString(
             string: "A long single line of text", attributes: [.font: UIFont.systemFont(ofSize: 40)]
         )) {
@@ -115,12 +115,21 @@ final class AttributedTextViewTests: XCTestCase {
         }
         let view = model.makeUIView()
         view.update(model)
-        let measured = view.sizeThatFits(CGSize(width: 200, height: CGFloat.infinity))
-        let font = try XCTUnwrap(view.textView.attributedText.attribute(.font, at: 0, effectiveRange: nil) as? UIFont)
-        XCTAssertTrue(font.pointSize >= 20 && font.pointSize < 40)
+        let constraint = SizeConstraint(width: 200)
+        let label = AttributedLabel(attributedText: model.attributedText) {
+            $0.numberOfLines = model.numberOfLines
+            $0.adjustsFontSizeToFitWidth = model.adjustsFontSizeToFitWidth
+            $0.minimumScaleFactor = model.minimumScaleFactor
+        }
+        let measured = view.sizeThatFits(constraint.maximum)
+        XCTAssertEqual(measured, label.content.measure(in: constraint, environment: .empty))
         view.frame = CGRect(x: 0, y: 0, width: 200, height: measured.height)
         view.layoutIfNeeded()
-        XCTAssertEqual(view.textView.attributedText.attribute(.font, at: 0, effectiveRange: nil) as? UIFont, font)
+        let font = try XCTUnwrap(view.textView.attributedText.attribute(.font, at: 0, effectiveRange: nil) as? UIFont)
+        XCTAssertTrue(font.pointSize >= 20 && font.pointSize < 40)
+        XCTAssertLessThan(view.textView.frame.height, view.bounds.height)
+        XCTAssertEqual(view.textView.frame.midY, view.bounds.midY, accuracy: 0.001)
+
         model.adjustsFontSizeToFitWidth = false
         view.update(model)
         XCTAssertEqual(
@@ -161,7 +170,9 @@ final class AttributedTextViewTests: XCTestCase {
         for width in [CGFloat(120), 220] {
             let view = model.makeUIView()
             view.update(model)
-            _ = view.sizeThatFits(CGSize(width: width, height: .infinity))
+            let size = view.sizeThatFits(CGSize(width: width, height: .infinity))
+            view.frame.size = CGSize(width: width, height: size.height)
+            view.layoutIfNeeded()
             XCTAssertLessThanOrEqual(view.textView.attributedText.size().width, width)
             XCTAssertEqual(view.textView.text, model.attributedText.string)
         }
@@ -330,5 +341,37 @@ final class AttributedTextViewTests: XCTestCase {
         view.layoutIfNeeded()
         XCTAssertEqual(view.textView.frame, view.bounds.offsetBy(dx: 0, dy: -4))
         XCTAssertEqual(view.sizeThatFits(constraint), size)
+    }
+
+    func test_textCentersInTallerFrame() {
+        let model = AttributedTextView(attributedText: NSAttributedString(string: "Body text"))
+        let view = model.makeUIView()
+        view.update(model)
+        let measured = view.sizeThatFits(CGSize(width: 200, height: CGFloat.infinity))
+        view.frame.size = CGSize(width: 200, height: measured.height + 32)
+        view.layoutIfNeeded()
+
+        XCTAssertEqual(view.textView.frame.size, CGSize(width: 200, height: measured.height))
+        XCTAssertEqual(view.textView.frame.origin.y, 16, accuracy: 0.001)
+    }
+
+    func test_fractionalInsetsRoundTheFrameLikeAttributedLabel() throws {
+        let inset = 0.49 / UIScreen.main.scale
+        func backing(in view: UIView) -> UIView? {
+            if view is UILabel || view is AttributedTextView.View { return view }
+            return view.subviews.lazy.compactMap { backing(in: $0) }.first
+        }
+        func frame(of element: Element) throws -> CGRect {
+            let host = BlueprintView(element: element.inset(horizontal: inset))
+            host.frame.size = CGSize(width: 100, height: 100)
+            host.layoutIfNeeded()
+            let view = try XCTUnwrap(backing(in: host))
+            return host.convert(view.bounds, from: view)
+        }
+        let text = NSAttributedString(string: "Body text")
+        let labelFrame = try frame(of: AttributedLabel(attributedText: text))
+        let textViewFrame = try frame(of: AttributedTextView(attributedText: text))
+
+        XCTAssertEqual(textViewFrame, labelFrame)
     }
 }

@@ -62,8 +62,9 @@ a combined element. Explicit field overrides take precedence. Set
 `accessibilityAttributedLabel`, `accessibilityAttributedValue`, or
 `accessibilityAttributedHint` to preserve speech attributes in an override.
 The String properties use the same backing.
-Single-line fitting scales the supplied fonts proportionally; UIKit's label and
-text-view engines can still differ in rounding, underlines, and pressed links.
+Single-line fitting reserves the same space as `AttributedLabel` and scales the
+supplied fonts proportionally during layout. UIKit can still place glyphs and
+draw underlines and pressed links differently in the two controls.
 
 For attributed accessibility composition and String API compatibility, see
 [BlueprintUIAccessibilityCore](../BlueprintUIAccessibilityCore/README.md#attributed-accessibility-content).
