@@ -1043,6 +1043,79 @@ class BlueprintViewTests: XCTestCase {
         XCTAssertEqual(metricsDelegate.metrics.count, renderCount, "Renders after the view settled")
     }
 
+    @MainActor
+    func test_layout_stopsMeasuringAgainWhenTheViewsWidthNeverSettles() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1000, height: 1000))
+
+        let metricsDelegate = TestMetricsDelegate()
+        let view = BlueprintView(element: WrappingTextLikeElement())
+        view.metricsDelegate = metricsDelegate
+        view.translatesAutoresizingMaskIntoConstraints = false
+        view.setContentHuggingPriority(UILayoutPriority(1), for: .horizontal)
+        view.setContentCompressionResistancePriority(UILayoutPriority(1), for: .horizontal)
+        window.addSubview(view)
+
+        // The width follows the height, and the height gets shorter as the width grows: at 140
+        // points wide, six lines make the view 120 points tall, so 840 points wide, where one line
+        // makes it 20 points tall, so 140 points wide again.
+        let aspectRatioConstraint = view.widthAnchor.constraint(equalTo: view.heightAnchor, multiplier: 7)
+        NSLayoutConstraint.activate([
+            view.topAnchor.constraint(equalTo: window.topAnchor),
+            view.leadingAnchor.constraint(equalTo: window.leadingAnchor),
+            aspectRatioConstraint,
+        ])
+
+        // Breaks the loop so a regression fails instead of hanging.
+        metricsDelegate.didRender = { [unowned metricsDelegate] in
+            if metricsDelegate.metrics.count == 50 {
+                aspectRatioConstraint.isActive = false
+            }
+        }
+
+        window.layoutIfNeeded()
+
+        // The first update in the window, one per width change up to the limit, and the last
+        // update, which no longer invalidates.
+        let expectedRenderCount = BlueprintView.maximumWidthChangeInvalidationsPerRunLoopTurn + 2
+        XCTAssertEqual(metricsDelegate.metrics.count, expectedRenderCount)
+
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        window.layoutIfNeeded()
+
+        XCTAssertEqual(metricsDelegate.metrics.count, expectedRenderCount, "Renders in a later turn")
+    }
+
+    @MainActor
+    func test_intrinsicContentSize_updatesForWidthChangesAgainInALaterRunLoopTurn() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+
+        let view = BlueprintView(element: WrappingTextLikeElement())
+        view.translatesAutoresizingMaskIntoConstraints = false
+        window.addSubview(view)
+
+        let widthConstraint = view.widthAnchor.constraint(equalToConstant: 390)
+        NSLayoutConstraint.activate([
+            view.topAnchor.constraint(equalTo: window.topAnchor),
+            view.leadingAnchor.constraint(equalTo: window.leadingAnchor),
+            widthConstraint,
+        ])
+
+        window.layoutIfNeeded()
+
+        // Uses up this turn's width change invalidations.
+        for index in 0..<BlueprintView.maximumWidthChangeInvalidationsPerRunLoopTurn {
+            widthConstraint.constant = index.isMultiple(of: 2) ? 150 : 390
+            window.layoutIfNeeded()
+        }
+
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+
+        widthConstraint.constant = 260
+        window.layoutIfNeeded()
+
+        XCTAssertEqual(view.bounds.size, CGSize(width: 260, height: 60))
+    }
+
     /// A view whose height is `windowSize.width / 10`, in a 700-point-wide window, with
     /// constraints that fix its width.
     private func makeWindowWithFixedWidthAutoLayoutView() -> (UIWindow, BlueprintView) {
@@ -1423,10 +1496,13 @@ private class TestMetricsDelegate: BlueprintViewMetricsDelegate {
 
     var metrics: [BlueprintUI.BlueprintViewRenderMetrics] = []
 
+    var didRender: (() -> Void)?
+
     func blueprintView(
         _ view: BlueprintUI.BlueprintView,
         completedRenderWith metrics: BlueprintUI.BlueprintViewRenderMetrics
     ) {
         self.metrics.append(metrics)
+        didRender?()
     }
 }

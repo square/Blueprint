@@ -45,6 +45,14 @@ public final class BlueprintView: UIView {
     /// this value earlier, for example in `didMoveToWindow()`.
     private var lastViewHierarchyUpdateWindowSize: CGSize?
 
+    /// How many width changes have invalidated the intrinsic content size during layout since the
+    /// last main run loop turn.
+    private var widthChangeInvalidationCount = 0
+    /// A width that settles needs one invalidation after each resize; this leaves room for a view
+    /// that's resized a few times in one turn. A view whose width depends on its own intrinsic size
+    /// may never settle, and Auto Layout would otherwise keep measuring it inside one layout pass.
+    static let maximumWidthChangeInvalidationsPerRunLoopTurn = 4
+
     /// Used to detect reentrant updates
     private var isInsideUpdate: Bool = false
     private var hasScheduledDeferredViewHierarchyUpdate: Bool = false
@@ -502,14 +510,28 @@ public final class BlueprintView: UIView {
             return
         }
 
-        if windowSizeChanged || widthChanged {
-            // Auto Layout may still hold an intrinsic size measured in the old window size or at the old
-            // width, including the zero width before the first layout, even when an update was already
-            // pending. The `bounds` observer's invalidation runs while Auto Layout applies the new
-            // frame, and Auto Layout doesn't read the size again until some later pass, so content whose
-            // height depends on its width, such as wrapping text, would keep its old height. Invalidating
-            // during layout makes Auto Layout read the size again in this pass, so a view it sizes may
-            // render twice; a view laid out by frame doesn't.
+        // Auto Layout may still hold an intrinsic size measured in the old window size or at the old
+        // width, including the zero width before the first layout, even when an update was already
+        // pending. The `bounds` observer's invalidation runs while Auto Layout applies the new frame,
+        // and Auto Layout doesn't read the size again until some later pass, so content whose height
+        // depends on its width, such as wrapping text, would keep its old height. Invalidating during
+        // layout makes Auto Layout read the size again in this pass, so a view it sizes may render
+        // twice; a view laid out by frame doesn't.
+        //
+        // The window's size doesn't depend on the view, so a window size change always invalidates.
+        // The view's width can depend on its own intrinsic size, so width changes stop invalidating
+        // past a limit until the next run loop turn, and a width that never settles keeps the size
+        // Auto Layout already has.
+        if windowSizeChanged {
+            invalidateIntrinsicContentSize()
+        } else if widthChanged, widthChangeInvalidationCount < Self.maximumWidthChangeInvalidationsPerRunLoopTurn {
+            if widthChangeInvalidationCount == 0 {
+                Task { @MainActor [weak self] in
+                    self?.widthChangeInvalidationCount = 0
+                }
+            }
+
+            widthChangeInvalidationCount += 1
             invalidateIntrinsicContentSize()
         }
 
