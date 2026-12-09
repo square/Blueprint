@@ -219,7 +219,9 @@ extension AccessibilityComposition {
     // This type abstracts away the fact that we use UIAccessibilityCustomActions instead exposing basic swift closures for outside conforming types to work with.
     // Use computed var's over func's to preserve the nullability of our actions so that consumers know when to override their own values.
     public struct Interactions {
-        /// A point that should be returned from within an `accessibilityActivationPoint()` override if present.
+        /// The activation point in the coordinate space of the element the accessibility was applied to.
+        /// Convert it to screen coordinates when returning it from an `accessibilityActivationPoint` override,
+        /// so the point follows the element when it moves on screen without being recomposed, as in a scroll.
         public let activationPoint: CGPoint?
 
         /// A closure that should be called from within an `accessibilityActivate()` override if present.
@@ -401,7 +403,11 @@ extension AccessibilityComposition {
 
         public override var accessibilityActivationPoint: CGPoint {
             get {
-                accessibilityInteractions?.activationPoint ?? super.accessibilityActivationPoint
+                if needsAccessibilityUpdate { updateAccessibility() }
+                guard let point = accessibilityInteractions?.activationPoint, let screen = window?.screen else {
+                    return super.accessibilityActivationPoint
+                }
+                return convert(point, to: screen.coordinateSpace)
             }
             set { super.accessibilityActivationPoint = newValue }
         }
@@ -409,6 +415,12 @@ extension AccessibilityComposition {
         public override func layoutSubviews() {
             super.layoutSubviews()
             updateAccessibility()
+        }
+
+        public override func didMoveToWindow() {
+            super.didMoveToWindow()
+            // The merged activation point is measured from screen coordinates, so recompose once there is a screen.
+            needsAccessibilityUpdate = true
         }
 
         public override func accessibilityIncrement() {
@@ -684,8 +696,16 @@ extension AccessibilityCombinable {
             if let rotors = child.rotors, !rotors.isEmpty {
                 accessibilityCustomRotors = (accessibilityCustomRotors ?? []) + rotors
             }
+            // Children report activation points in screen coordinates. Store this element's own coordinates so the
+            // point stays correct when the element moves on screen without being recomposed.
+            let activationPoint: CGPoint? = {
+                guard let point = child.activationPoint, let view = self as? UIView else { return child.activationPoint }
+                guard let screen = view.window?.screen else { return nil }
+                return view.convert(point, from: screen.coordinateSpace)
+            }()
+
             accessibilityInteractions = .init(
-                activationPoint: child.activationPoint,
+                activationPoint: activationPoint,
                 activateAction: child.actions.activationAction,
                 incrementAction: child.actions.increment,
                 decrementAction: child.actions.decrement
