@@ -1198,6 +1198,143 @@ class BlueprintViewTests: XCTestCase {
         XCTAssertEqual(fixture.measureCount, 2, "Measurements after rotating", file: file, line: line)
     }
 
+    func test_didMoveToWindow_reattachingToTheSameWindow_doesNotRenderAgain() {
+        let fixture = WindowRotationFixture()
+        let fittingSize = CGSize(width: 343, height: 600)
+        fixture.view.frame = fixture.window.bounds
+        fixture.window.layoutIfNeeded()
+
+        XCTAssertEqual(fixture.renderCount, 1)
+        XCTAssertEqual(fixture.view.sizeThatFits(fittingSize), CGSize(width: 195, height: 10))
+        XCTAssertEqual(fixture.measureCount, 1)
+
+        // Simulates a navigation push and pop: UIKit removes the view from the window and adds
+        // it back, so `didMoveToWindow()` runs both times. Nothing else changes, so the view
+        // should neither measure nor render again.
+        fixture.view.removeFromSuperview()
+        fixture.window.addSubview(fixture.view)
+        fixture.window.layoutIfNeeded()
+
+        XCTAssertEqual(fixture.renderCount, 1, "Renders after reattaching to the same window")
+        XCTAssertEqual(fixture.view.sizeThatFits(fittingSize), CGSize(width: 195, height: 10))
+        XCTAssertEqual(fixture.measureCount, 1, "Measurements after reattaching to the same window")
+    }
+
+    func test_didMoveToWindow_movingToAnotherWindowOfTheSameSize_doesNotRenderAgain() {
+        let fixture = WindowRotationFixture()
+        let fittingSize = CGSize(width: 343, height: 600)
+        fixture.view.frame = fixture.window.bounds
+        fixture.window.layoutIfNeeded()
+
+        XCTAssertEqual(fixture.renderCount, 1)
+        XCTAssertEqual(fixture.view.sizeThatFits(fittingSize), CGSize(width: 195, height: 10))
+        XCTAssertEqual(fixture.measureCount, 1)
+
+        let otherWindow = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        otherWindow.addSubview(fixture.view)
+        otherWindow.layoutIfNeeded()
+
+        XCTAssertEqual(fixture.renderCount, 1, "Renders after moving to another window of the same size")
+        XCTAssertEqual(fixture.view.sizeThatFits(fittingSize), CGSize(width: 195, height: 10))
+        XCTAssertEqual(fixture.measureCount, 1, "Measurements after moving to another window of the same size")
+    }
+
+    func test_didMoveToWindow_movingToAWindowOfADifferentSize_rendersWithTheNewWindowSize() {
+        let fixture = WindowRotationFixture()
+        let fittingSize = CGSize(width: 343, height: 600)
+        fixture.view.frame = fixture.window.bounds
+        fixture.window.layoutIfNeeded()
+
+        XCTAssertEqual(fixture.renderCount, 1)
+        XCTAssertEqual(fixture.view.sizeThatFits(fittingSize), CGSize(width: 195, height: 10))
+        XCTAssertEqual(fixture.measureCount, 1)
+
+        let smallWindow = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 500))
+        smallWindow.addSubview(fixture.view)
+        smallWindow.layoutIfNeeded()
+
+        XCTAssertEqual(fixture.renderCount, 2, "Renders after moving to a differently sized window")
+        XCTAssertEqual(fixture.view.rootNativeElementViews.first?.tag, 320)
+        XCTAssertEqual(fixture.view.sizeThatFits(fittingSize), CGSize(width: 160, height: 10))
+        XCTAssertEqual(fixture.measureCount, 2, "Measurements after moving to a differently sized window")
+    }
+
+    func test_didMoveToWindow_reattachingNestedBlueprintView_picksUpChangedInheritedEnvironment() {
+        enum ThemeKey: EnvironmentKey {
+            static let defaultValue = "default"
+        }
+
+        struct ContainerElement: Element {
+            var build: () -> UIView
+
+            var content: ElementContent {
+                ElementContent(intrinsicSize: .zero)
+            }
+
+            func backingViewDescription(with context: ViewDescriptionContext) -> ViewDescription? {
+                UIView.describe { config in
+                    config.builder = build
+                }
+            }
+        }
+
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let container = UIView(frame: window.bounds)
+
+        let outerView = BlueprintView(element: ContainerElement { container })
+        outerView.frame = window.bounds
+        outerView.environment[ThemeKey.self] = "light"
+        window.addSubview(outerView)
+
+        var renderedTheme: String?
+        let innerView = BlueprintView(element: EnvironmentReader { environment in
+            renderedTheme = environment[ThemeKey.self]
+            return Empty()
+        })
+        innerView.frame = container.bounds
+        container.addSubview(innerView)
+
+        window.layoutIfNeeded()
+        XCTAssertEqual(renderedTheme, "light")
+
+        // Detach the inner view, change the outer view's environment, and reattach.
+        innerView.removeFromSuperview()
+        outerView.environment[ThemeKey.self] = "dark"
+        window.layoutIfNeeded()
+
+        container.addSubview(innerView)
+        window.layoutIfNeeded()
+
+        XCTAssertEqual(renderedTheme, "dark")
+    }
+
+    func test_didMoveToWindow_reattachingToTheSameWindow_stillDeliversLifecycleCallbacks() {
+        var events: [LifecycleTestEvent] = []
+
+        let element = LifecycleTestElement(
+            onAppear: {
+                events.append(.appear(1))
+            },
+            onDisappear: {
+                events.append(.disappear(1))
+            },
+            wrapped: nil
+        )
+
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let view = BlueprintView(element: element)
+        view.ensureLayoutPass()
+
+        window.addSubview(view)
+
+        XCTAssertEqual(events, [.appear(1)])
+
+        view.removeFromSuperview()
+        window.addSubview(view)
+
+        XCTAssertEqual(events, [.appear(1), .disappear(1), .appear(1)])
+    }
+
     func test_lifecycleCallbacks_dont_cause_crash() {
 
         let expectation = expectation(description: "Re-rendered")

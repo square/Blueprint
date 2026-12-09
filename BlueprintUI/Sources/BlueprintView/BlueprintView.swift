@@ -44,6 +44,7 @@ public final class BlueprintView: UIView {
     /// width: Auto Layout may hold a size measured before the view had this window's size. Don't seed
     /// this value earlier, for example in `didMoveToWindow()`.
     private var lastViewHierarchyUpdateWindowSize: CGSize?
+    private var lastViewHierarchyUpdateDisplayScale: CGFloat?
 
     /// How many width changes have invalidated the intrinsic content size during layout since the
     /// last main run loop turn.
@@ -378,7 +379,24 @@ public final class BlueprintView: UIView {
     public override func didMoveToWindow() {
         super.didMoveToWindow()
         isVisible = (window != nil)
-        setNeedsViewHierarchyUpdate()
+
+        // Window size changes are checked in `updateViewHierarchyIfNeeded()`, and safe-area
+        // changes arrive via `safeAreaInsetsDidChange()`. Still force a full invalidation when
+        // attaching to a window with a different display scale, or when this view inherits an
+        // environment from a containing `BlueprintView` (which may have changed while detached).
+        // Otherwise – for example, when a navigation controller removes a top-level view on push
+        // and adds it back on pop – avoid clearing measurement caches and re-rendering an
+        // unchanged element tree.
+        if let window = window, window.screen.scale != lastViewHierarchyUpdateDisplayScale {
+            setNeedsViewHierarchyUpdate()
+        } else if automaticallyInheritsEnvironmentFromContainingBlueprintViews, inheritedBlueprintEnvironment != nil {
+            setNeedsViewHierarchyUpdate()
+        } else {
+            // Still ask for a layout pass: it applies any update that went pending while the
+            // view was off-window – for example, one measured with a `nil` window size that
+            // differs from the next window's size.
+            setNeedsLayout()
+        }
     }
 
     /// Ignore any touches on this view and (pass through) by returning nil if the default `hitTest` implementation returns this view.
@@ -586,6 +604,7 @@ public final class BlueprintView: UIView {
         )
 
         let scale = window?.screen.scale ?? UIScreen.main.scale
+        lastViewHierarchyUpdateDisplayScale = scale
         rootNode.round(from: rootOrigin, correction: rootCorrection, scale: scale)
 
         Logger.logViewUpdateStart(view: self)
