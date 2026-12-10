@@ -14,6 +14,9 @@ workflows:
         - 'actions/checkout@v4.4.0'
         - 'actions/upload-artifact@v4.6.2'
         - 'jdx/mise-action@v2.4.4'
+    '.github/workflows/verify-actions-lock.yml':
+        - 'actions/checkout@v4.4.0'
+        - 'github/gh-actions-lock@verify/v0.5.1'
 dependencies:
     'actions/checkout@v4.4.0':
         ref: 'v4.4.0'
@@ -30,6 +33,11 @@ dependencies:
         commit: 'sha1-59173cb633d9a3514f5f4552a6a3e62c6710355c'
         owner_id: 1951866
         repo_id: 205586305
+    'github/gh-actions-lock@verify/v0.5.1':
+        ref: 'verify/v0.5.1'
+        commit: 'sha1-5fa07d19c267d19e29f4341f10fdf7f516375038'
+        owner_id: 9919
+        repo_id: 1217640442
     'jdx/mise-action@v2.4.4':
         ref: 'v2.4.4'
         commit: 'sha1-c37c93293d6b742fc901e1406b8f764f6fb19dac'
