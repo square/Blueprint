@@ -194,6 +194,20 @@ extension AccessibilityComposition.CompositeRepresentation: Equatable {
 }
 
 extension AccessibilityComposition {
+    /// The view's origin in screen coordinates, or `nil` when the view is not in a window.
+    ///
+    /// Merged activation points are stored relative to the combined view and converted with this origin in both
+    /// directions. `UIAccessibility.convertToScreenCoordinates` returns its input unchanged when accessibility is not
+    /// loaded, as in snapshot tests, so an unchanged result falls back to the screen's coordinate space.
+    public static func screenOrigin(of view: UIView) -> CGPoint? {
+        guard let window = view.window else { return nil }
+        let origin = UIAccessibility.convertToScreenCoordinates(.zero, in: view).origin
+        guard origin == .zero else { return origin }
+        return view.convert(CGPoint.zero, to: window.screen.coordinateSpace)
+    }
+}
+
+extension AccessibilityComposition {
 
     // This type abstracts away the fact that we use UIAccessibilityCustomActions instead exposing basic swift closures for outside conforming types to work with.
     // Use computed var's over func's to preserve the nullability of our actions so that consumers know when to override their own values.
@@ -383,10 +397,12 @@ extension AccessibilityComposition {
         public override var accessibilityActivationPoint: CGPoint {
             get {
                 if needsAccessibilityUpdate { updateAccessibility() }
-                guard let point = accessibilityInteractions?.activationPoint, window != nil else {
+                guard let point = accessibilityInteractions?.activationPoint,
+                      let origin = AccessibilityComposition.screenOrigin(of: self)
+                else {
                     return super.accessibilityActivationPoint
                 }
-                return UIAccessibility.convertToScreenCoordinates(CGRect(origin: point, size: .zero), in: self).origin
+                return CGPoint(x: point.x + origin.x, y: point.y + origin.y)
             }
             set { super.accessibilityActivationPoint = newValue }
         }
@@ -650,9 +666,7 @@ extension AccessibilityCombinable {
             // point stays correct when the element moves on screen without being recomposed.
             let activationPoint: CGPoint? = {
                 guard let point = child.activationPoint, let view = self as? UIView else { return child.activationPoint }
-                guard view.window != nil else { return nil }
-                // The inverse of the `UIAccessibility.convertToScreenCoordinates` call that reads the point back.
-                let origin = UIAccessibility.convertToScreenCoordinates(.zero, in: view).origin
+                guard let origin = AccessibilityComposition.screenOrigin(of: view) else { return nil }
                 return CGPoint(x: point.x - origin.x, y: point.y - origin.y)
             }()
 
