@@ -197,13 +197,9 @@ extension AccessibilityComposition {
     /// The view's origin in screen coordinates, or `nil` when the view is not in a window.
     ///
     /// Merged activation points are stored relative to the combined view and converted with this origin in both
-    /// directions. `UIAccessibility.convertToScreenCoordinates` returns its input unchanged when accessibility is not
-    /// loaded, as in snapshot tests, so an unchanged result falls back to the screen's coordinate space.
+    /// directions, so only how far the view moved reaches the result.
     public static func screenOrigin(of view: UIView) -> CGPoint? {
-        guard let window = view.window else { return nil }
-        let origin = UIAccessibility.convertToScreenCoordinates(.zero, in: view).origin
-        guard origin == .zero else { return origin }
-        return view.convert(CGPoint.zero, to: window.screen.coordinateSpace)
+        view.window.map { view.convert(CGPoint.zero, to: $0.screen.coordinateSpace) }
     }
 }
 
@@ -664,11 +660,10 @@ extension AccessibilityCombinable {
             }
             // Children report activation points in screen coordinates. Store this element's own coordinates so the
             // point stays correct when the element moves on screen without being recomposed.
-            let activationPoint: CGPoint? = {
-                guard let point = child.activationPoint, let view = self as? UIView else { return child.activationPoint }
-                guard let origin = AccessibilityComposition.screenOrigin(of: view) else { return nil }
-                return CGPoint(x: point.x - origin.x, y: point.y - origin.y)
-            }()
+            let activationPoint = child.activationPoint.flatMap { point -> CGPoint? in
+                guard let view = self as? UIView else { return point }
+                return AccessibilityComposition.screenOrigin(of: view).map { CGPoint(x: point.x - $0.x, y: point.y - $0.y) }
+            }
 
             accessibilityInteractions = .init(
                 activationPoint: activationPoint,
