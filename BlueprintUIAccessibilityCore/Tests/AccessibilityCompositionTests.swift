@@ -444,26 +444,6 @@ class AccessibilityCompositionTests: XCTestCase {
     }
 
     func test_merged_activation_point_follows_scrolling() {
-        // Reports its center in screen coordinates, as UIKit's default activation point does.
-        final class ScreenPointButton: UIControl {
-            override init(frame: CGRect) {
-                super.init(frame: frame)
-                isAccessibilityElement = true
-                accessibilityLabel = "Switch"
-                accessibilityTraits = .button
-            }
-
-            required init?(coder: NSCoder) { fatalError() }
-
-            override var accessibilityActivationPoint: CGPoint {
-                get {
-                    guard let screen = window?.screen else { return .zero }
-                    return convert(CGPoint(x: bounds.midX, y: bounds.midY), to: screen.coordinateSpace)
-                }
-                set {}
-            }
-        }
-
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
         let scrollView = UIScrollView(frame: window.bounds)
         scrollView.contentSize = CGSize(width: 320, height: 2000)
@@ -485,6 +465,45 @@ class AccessibilityCompositionTests: XCTestCase {
 
         XCTAssertEqual(button.accessibilityActivationPoint, CGPoint(x: 270, y: 130))
         XCTAssertEqual(row.accessibilityActivationPoint, CGPoint(x: 270, y: 130))
+    }
+
+    func test_merged_activation_point_follows_an_ancestor_transform() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+        let container = UIView(frame: window.bounds)
+        window.addSubview(container)
+        window.isHidden = false
+
+        let row = AccessibilityComposition.CombinableView(frame: CGRect(x: 0, y: 300, width: 320, height: 60))
+        let button = ScreenPointButton(frame: CGRect(x: 240, y: 10, width: 60, height: 40))
+        row.addSubview(button)
+        container.addSubview(row)
+        row.setNeedsLayout()
+        row.layoutIfNeeded()
+
+        // Scales the row on screen without laying it out again.
+        container.transform = CGAffineTransform(scaleX: 0.9, y: 0.9)
+
+        XCTAssertEqual(button.accessibilityActivationPoint, CGPoint(x: 259, y: 321))
+        XCTAssertEqual(row.accessibilityActivationPoint, CGPoint(x: 259, y: 321))
+    }
+
+    func test_merged_activation_point_is_measured_after_moving_to_a_window() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+        window.isHidden = false
+
+        let row = AccessibilityComposition.CombinableView(frame: CGRect(x: 0, y: 300, width: 320, height: 60))
+        let button = ScreenPointButton(frame: CGRect(x: 240, y: 10, width: 60, height: 40))
+        row.addSubview(button)
+
+        // Composes before the row has a window, so there's no screen to measure from.
+        row.setNeedsLayout()
+        row.layoutIfNeeded()
+        XCTAssertNil(row.accessibilityInteractions?.activationPoint)
+
+        window.addSubview(row)
+
+        // Reads before the row is laid out again.
+        XCTAssertEqual(row.accessibilityActivationPoint, CGPoint(x: 270, y: 330))
     }
 
     func test_Adjustable_single() {
@@ -834,5 +853,25 @@ class Accessibility_Extensions_tests: XCTestCase {
         let alltraits = Set(Accessibility.Trait.allTraits)
         let uiTraits = UIAccessibilityTraits(with: alltraits)
         XCTAssert(uiTraits.blueprintTraits == alltraits)
+    }
+}
+
+// Reports its center in screen coordinates, as UIKit's default activation point does.
+private final class ScreenPointButton: UIControl {
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isAccessibilityElement = true
+        accessibilityLabel = "Switch"
+        accessibilityTraits = .button
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var accessibilityActivationPoint: CGPoint {
+        get {
+            guard let screen = window?.screen else { return .zero }
+            return convert(CGPoint(x: bounds.midX, y: bounds.midY), to: screen.coordinateSpace)
+        }
+        set {}
     }
 }
